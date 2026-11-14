@@ -1,69 +1,7 @@
-import Image from "next/image";
+import Link from 'next/link';
+import { ArrowRight, Leaf, PackageCheck, Sparkles } from 'lucide-react';
+import { imageUrl } from '@/lib/data';
+import { ProductCard } from '@/components/product-card';
+import { getProducts,getScentStories } from '@/lib/catalog';
 
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
-}
+export default async function Home(){const products=await getProducts();const scents=await getScentStories();return <><section className="hero"><div className="hero-copy"><span className="eyebrow-light">HƯƠNG QUÊ · GỐM BÁT TRÀNG · NẾN THỦ CÔNG</span><h1>Mùi hương<br/>của một miền nhớ.</h1><p>Một chiếc hũ gốm vẽ tay, một mùi hương thân thuộc. Bạn tự chọn từng điều nhỏ để tạo nên món quà chỉ thuộc về mình.</p><div className="hero-actions"><Link className="btn" href="/customize">Tạo chiếc nến của riêng bạn <ArrowRight size={15}/></Link><Link className="text-link" href="/shop">Xem nến làm sẵn</Link></div></div><div className="hero-image" style={{backgroundImage:`url('${imageUrl('photo-1603006905003-be475563bc59',1400)}')`}}><span className="hero-caption">Gốm được vẽ tay tại Bát Tràng</span></div></section><div className="intro-strip"><div><Sparkles className="intro-icon"/><div><strong>Thiết kế riêng</strong><span>Hũ gốm và lời nhắn của bạn</span></div></div><div><Leaf className="intro-icon"/><div><strong>Hương Việt thân quen</strong><span>Ký ức được kể bằng mùi hương</span></div></div><div><PackageCheck className="intro-icon"/><div><strong>Gửi trọn món quà</strong><span>Hộp quà và thiệp viết tay</span></div></div></div><section className="section container"><div className="section-head"><div><span className="eyebrow-light">MÙI HƯƠNG ĐƯỢC NHỚ NHIỀU</span><h2>Những câu chuyện thân quen</h2></div><Link className="text-link" href="/shop">Xem tất cả nến <ArrowRight size={14}/></Link></div><div className="product-grid">{products.slice(0,3).map(product=><ProductCard key={product.slug} product={product}/>)}</div></section><section className="story-feature"><div className="story-photo" style={{backgroundImage:`url('${imageUrl('photo-1578749556568-bc2c40e68b61',1100)}')`}}/><div className="story-copy"><span className="eyebrow-light">MỘT MÓN QUÀ MANG TÊN BẠN</span><h2>Từ chiếc hũ gốm<br/>đến lời muốn nói.</h2><p>Chọn dáng hũ, màu men, họa tiết và mùi hương. Nghệ nhân sẽ vẽ từng nét lên gốm, còn bạn gửi lại một lời nhắn dành riêng cho người nhận.</p><Link className="btn" href="/customize">Bắt đầu thiết kế <ArrowRight size={15}/></Link></div></section><section className="section container"><div className="section-head"><div><span className="eyebrow-light">MÙI HƯƠNG CÓ CHUYỆN ĐỂ KỂ</span><h2>Đi một vòng qua miền nhớ</h2></div><Link className="text-link" href="/scents">Đọc câu chuyện mùi hương</Link></div><div className="story-grid">{scents.slice(0,3).map(s=><Link href="/scents" className="story-card" key={s.name}><div className="story-card-photo" style={{backgroundImage:`url('${imageUrl(s.image,700)}')`}}/><h2>{s.name}</h2><h3>{s.title}</h3><p>{s.story.slice(0,100)}…</p></Link>)}</div></section><section className="quote-block"><span className="eyebrow-light">LÀM BẰNG ĐÔI TAY NGƯỜI THỢ</span><blockquote>“Mỗi chiếc hũ là một khoảng lặng. Mỗi mùi hương là một con đường đưa ta về nhà.”</blockquote><span>HƯƠNG QUÊ · BÁT TRÀNG</span></section></>}
