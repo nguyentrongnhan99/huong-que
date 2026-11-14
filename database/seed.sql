@@ -8,8 +8,7 @@ INSERT INTO products (slug,name,scent,region,occasion,price,sample_price,image,d
 ('tram-chieu-tet','Chiều ba mươi','Trầm hương','Miền Trung','Tặng gia đình',790000,79000,'photo-1602523961358-f9f03dd557db','Trầm hương ấm và tĩnh, gợi khoảnh khắc cả nhà quây quần chờ giao thừa.',NULL,1,1),
 ('com-mua-thu','Cốm đầu mùa','Cốm non','Miền Bắc','Sinh nhật',680000,79000,'photo-1500382017468-9049fed747ef','Hương cốm xanh non, ngọt nhẹ như gói cốm đầu mùa trong chiếc lá sen.',NULL,1,1),
 ('buoi-vuon-nha','Vườn bưởi tháng ba','Hoa bưởi','Miền Nam','Tặng người thương',710000,79000,'photo-1490750967868-88aa4486c946','Hoa bưởi trắng dịu, thanh thoát như một buổi trưa yên bình bên hiên nhà.',NULL,1,1)
-AS incoming
-ON DUPLICATE KEY UPDATE name=incoming.name,scent=incoming.scent,region=incoming.region,occasion=incoming.occasion,price=incoming.price,sample_price=incoming.sample_price,image=incoming.image,description=incoming.description,tag=incoming.tag,sample=incoming.sample,active=incoming.active;
+ON DUPLICATE KEY UPDATE name=VALUES(name),scent=VALUES(scent),region=VALUES(region),occasion=VALUES(occasion),price=VALUES(price),sample_price=VALUES(sample_price),image=VALUES(image),description=VALUES(description),tag=VALUES(tag),sample=VALUES(sample),active=VALUES(active);
 
 -- Replace this static demo catalog so legacy mojibake rows cannot survive reseeding.
 DELETE FROM scent_stories;
@@ -21,8 +20,7 @@ INSERT INTO scent_stories (name,title,story,image) VALUES
 ('Hoa sen','Sớm bên mặt hồ','Hương sen thanh khiết gợi mặt nước tĩnh lặng trong sương sớm. Một khoảng thở nhẹ nhàng giữa nhịp sống nhiều vội vã.','photo-1470252649378-9c29740c9fa8'),
 ('Cốm non','Gói mùa thu trong lá','Cốm xanh thơm dịu, thoảng vị ngọt của lúa non. Hương thơm nhỏ bé khiến ta nhớ một mùa thu trong trẻo.','photo-1500382017468-9049fed747ef'),
 ('Hoa bưởi','Tháng ba qua hiên','Những chùm hoa trắng thơm nồng bên hiên nhà, báo hiệu tháng ba đã về. Hương bưởi trong trẻo và đầy sức sống.','photo-1490750967868-88aa4486c946')
-AS incoming
-ON DUPLICATE KEY UPDATE title=incoming.title,story=incoming.story,image=incoming.image;
+ON DUPLICATE KEY UPDATE title=VALUES(title),story=VALUES(story),image=VALUES(image);
 
 INSERT IGNORE INTO subscriptions (email) VALUES
 ('huongque-demo01@example.com'),
