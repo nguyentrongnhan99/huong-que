@@ -1,0 +1,3 @@
+import {getPool} from '@/lib/mysql';
+export const runtime='nodejs';
+export async function GET(_request:Request,{params}:{params:Promise<{id:string}>}){const {id}=await params;if(!/^[a-f0-9]{48}$/.test(id))return new Response(null,{status:404});try{const [rows]=await getPool().execute('SELECT mime,audio FROM voice_messages WHERE id=?',[id]);const row=(rows as {mime:string;audio:Buffer}[])[0];if(!row)return new Response(null,{status:404});return new Response(new Uint8Array(row.audio),{headers:{'Content-Type':row.mime,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})}catch{return new Response(null,{status:404})}}
