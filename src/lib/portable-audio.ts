@@ -1,8 +1,11 @@
 /** Convert the browser's recording into mono PCM WAV, which plays in mobile Safari as well as Chrome. */
-export async function toPortableWav(blob:Blob):Promise<Blob>{
+export async function toPortableWav(blob:Blob, options?: { maxSourceDuration: number }):Promise<Blob>{
   const context=new AudioContext();
   try{
     const decoded=await context.decodeAudioData(await blob.arrayBuffer());
+    if(options && decoded.duration > options.maxSourceDuration){
+      throw new Error('Hãy chọn đoạn ghi âm dài tối đa 29 giây.');
+    }
     const sampleRate=22050;
     const length=Math.min(Math.ceil(decoded.duration*sampleRate),29*sampleRate);
     if(!length)throw new Error('Bản ghi không có âm thanh.');

@@ -1,7 +1,54 @@
 'use client';
+
 import Link from 'next/link';
-import { useEffect,useState } from 'react';
-import { Minus,Plus,Trash2 } from 'lucide-react';
-import { CartItem,getCart,saveCart } from '@/lib/cart';
+import { saveCart } from '@/lib/cart';
+import { useCart } from '@/lib/use-cart';
 import { formatPrice } from '@/lib/data';
-export function CartPage(){const [items,setItems]=useState<CartItem[]>([]);useEffect(()=>{setItems(getCart())},[]);function update(next:CartItem[]){setItems(next);saveCart(next)}const subtotal=items.reduce((n,x)=>n+x.price*x.quantity,0);return <div className="container page-content"><div className="page-hero"><span className="eyebrow-light">MỘT MÓN QUÀ ĐANG THÀNH HÌNH</span><h1>Giỏ hàng</h1><p>Kiểm tra lại từng lựa chọn trước khi gửi món quà lên đường.</p></div>{items.length===0?<div className="empty-state" style={{marginTop:30}}>Giỏ hàng đang đợi một món hương. <Link className="text-link" href="/shop">Khám phá nến làm sẵn</Link></div>:<div className="cart-layout" style={{marginTop:35}}><div>{items.map(item=><article className="cart-row" key={item.id}><div className="cart-thumb" style={{backgroundImage:`url('${item.image}')`}}/><div><h3>{item.name}</h3><p>{item.detail}</p><div className="quantity-control"><button aria-label="Giảm số lượng" onClick={()=>update(items.map(x=>x.id===item.id?{...x,quantity:Math.max(1,x.quantity-1)}:x))}><Minus size={13}/></button>{item.quantity}<button aria-label="Tăng số lượng" onClick={()=>update(items.map(x=>x.id===item.id?{...x,quantity:x.quantity+1}:x))}><Plus size={13}/></button></div></div><div><strong>{formatPrice(item.price*item.quantity)}</strong><button className="remove-button" aria-label="Xóa sản phẩm" onClick={()=>update(items.filter(x=>x.id!==item.id))}><Trash2 size={14}/></button></div></article>)}</div><aside className="summary-card"><h2>Tóm tắt đơn hàng</h2><div className="summary-line"><span>Tạm tính</span><span>{formatPrice(subtotal)}</span></div><div className="summary-line"><span>Phí giao hàng</span><span>Tính sau</span></div><div className="summary-line summary-total"><span>Tổng cộng</span><span>{formatPrice(subtotal)}</span></div><Link className="btn" href="/checkout">Tiếp tục thanh toán</Link><p style={{fontSize:10,color:'var(--muted)'}}>Phí vận chuyển được xác nhận sau khi nhập địa chỉ nhận hàng.</p></aside></div>}</div>}
+
+export function CartPage() {
+  const snapshot = useCart();
+  const items = snapshot ?? [];
+
+  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const hasOld = items.some(item => !item.selection);
+
+  return (
+    <>
+      <section className="page-hero"><h1>Giỏ hàng</h1><p>Xem lại mùi hương, bao bì và những lựa chọn dành riêng cho món quà.</p></section>
+      <section className="container section">
+        {!snapshot ? <p role="status">Đang mở giỏ hàng…</p> : !items.length ? (
+          <div className="commerce-panel"><h2>Giỏ hàng đang trống</h2><Link className="btn" href="/shop">Khám phá cửa hàng</Link></div>
+        ) : (
+          <div className="cart-layout">
+            <div>
+              {hasOld && <div className="notice">Giỏ hàng có sản phẩm từ danh mục cũ. <button type="button" className="text-link" onClick={() => saveCart(items.filter(item => item.selection))}>Bỏ các mục cũ</button> để tiếp tục.</div>}
+              {items.map(item => (
+                <article className="commerce-cart-row" key={item.id}>
+                  <div className="cart-thumb" style={{ backgroundImage: `url('${item.image}')` }} aria-hidden />
+                  <div>
+                    <h2>{item.name}</h2>
+                    <p>{item.detail}</p>
+                    {item.selection?.kind === 'studio' && item.selection.qrId && <Link className="text-link" href={'/memory/' + item.selection.qrId}>Xem thông điệp QR</Link>}
+                    <div className="quantity-control">
+                      <button type="button" aria-label={'Giảm số lượng ' + item.name} disabled={item.quantity <= 1} onClick={() => saveCart(items.map(entry => entry.id === item.id ? { ...entry, quantity: entry.quantity - 1 } : entry))}>−</button>
+                      <output>{item.quantity}</output>
+                      <button type="button" aria-label={'Tăng số lượng ' + item.name} disabled={item.quantity >= 99} onClick={() => saveCart(items.map(entry => entry.id === item.id ? { ...entry, quantity: entry.quantity + 1 } : entry))}>+</button>
+                    </div>
+                  </div>
+                  <div className="commerce-cart-actions"><strong>{formatPrice(item.price * item.quantity)}</strong><button type="button" className="text-link" onClick={() => saveCart(items.filter(entry => entry.id !== item.id))}>Xóa</button></div>
+                </article>
+              ))}
+            </div>
+            <aside className="commerce-panel">
+              <h2>Tóm tắt đơn hàng</h2>
+              <p>Tạm tính cho {items.reduce((sum, item) => sum + item.quantity, 0)} sản phẩm</p>
+              <strong className="commerce-price">{formatPrice(total)}</strong>
+              {!hasOld && <Link className="btn" href="/checkout">Tiếp tục đặt hàng</Link>}
+              <Link className="text-link" href="/shop">Tiếp tục khám phá</Link>
+            </aside>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

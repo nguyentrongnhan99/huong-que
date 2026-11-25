@@ -81,3 +81,20 @@ CREATE TABLE IF NOT EXISTS voice_rate_limits (
   attempts INT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (client_hash, hour_bucket)
 );
+CREATE TABLE IF NOT EXISTS memory_messages (
+  id CHAR(48) PRIMARY KEY,
+  candle_name VARCHAR(100) NOT NULL,
+  message VARCHAR(500) NOT NULL DEFAULT '',
+  shared_story VARCHAR(1500) NOT NULL DEFAULT '',
+  voice_id CHAR(48) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS product_reviews (
+  product_slug VARCHAR(120) NOT NULL,
+  user_id BIGINT UNSIGNED NOT NULL,
+  rating TINYINT UNSIGNED NOT NULL,
+  comment VARCHAR(600) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (product_slug, user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

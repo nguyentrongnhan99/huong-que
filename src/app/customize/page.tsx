@@ -1,4 +1,22 @@
 import type { Metadata } from 'next';
 import { CandleCustomizer } from '@/components/candle-customizer';
-export const metadata:Metadata={title:'Tự thiết kế nến'};
-export default function Customize(){return <><section className="page-hero"><span className="eyebrow-light">MỘT CHIẾC HŨ, CÂU CHUYỆN CỦA BẠN</span><h1>Tự tay chọn điều thân quen</h1><p>Từng lựa chọn sẽ cập nhật ngay vào mẫu xem trước và giá. Nghệ nhân hoàn thiện chiếc hũ theo thiết kế của bạn trong khoảng 7–10 ngày.</p></section><section className="container page-content"><CandleCustomizer/></section></>}
+
+export const metadata: Metadata = {
+  title: 'Dệt Hương · Memory Scent Studio',
+  description: 'Chọn ba lớp hương, tạo mẫu hũ gốm và gửi lời nhắn riêng cùng cây nến Miên Hương của bạn.',
+};
+
+export default function Customize() {
+  return (
+    <>
+      <section className="page-hero">
+        <span className="eyebrow-light">Dệt Hương · Memory Scent Studio</span>
+        <h1>Dệt ký ức thành mùi hương</h1>
+        <p>Chọn ba lớp hương, đặt tên cho cây nến và gửi lại một lời nhắn. Xem mẫu hũ thay đổi ngay theo từng lựa chọn của bạn.</p>
+      </section>
+      <section className="container page-content">
+        <CandleCustomizer />
+      </section>
+    </>
+  );
+}

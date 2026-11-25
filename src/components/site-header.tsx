@@ -1,10 +1,85 @@
 'use client';
-import Link from 'next/link';
-import { useEffect,useState } from 'react';
-import { Menu,ShoppingBag,X } from 'lucide-react';
-import { getCart } from '@/lib/cart';
 
-const links=[['Nến làm sẵn','/shop'],['Tự thiết kế','/customize'],['Câu chuyện mùi hương','/scents'],['Nghệ nhân','/artisans'],['Về Hương Quê','/about']];
-type CurrentUser={email:string;name:string;isAdmin:boolean};
-export function SiteHeader(){const [count,setCount]=useState(0);const [open,setOpen]=useState(false);const [user,setUser]=useState<CurrentUser|null>(null);useEffect(()=>{const update=()=>setCount(getCart().reduce((n,item)=>n+item.quantity,0));const updateUser=()=>{void fetch('/api/auth/me').then(r=>r.json()).then(x=>setUser(x.user||null)).catch(()=>setUser(null))};update();updateUser();window.addEventListener('cart-updated',update);window.addEventListener('storage',update);window.addEventListener('auth-updated',updateUser);return()=>{window.removeEventListener('cart-updated',update);window.removeEventListener('storage',update);window.removeEventListener('auth-updated',updateUser)}},[]);async function logout(){await fetch('/api/auth/logout',{method:'POST'});setUser(null);window.location.assign('/')}
-return <><div className="announcement">Món quà mang một miền ký ức · Làm thủ công tại Bát Tràng</div><header className="site-header"><button className="icon-button mobile-menu" onClick={()=>setOpen(!open)} aria-label="Mở menu">{open?<X/>:<Menu/>}</button><Link href="/" className="brand"><span className="brand-mark">H</span><span>HƯƠNG QUÊ<small>GỐM · NẾN · KÝ ỨC</small></span></Link><nav className="desktop-nav">{links.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav><div className="header-actions">{user?<><span className="account-link">{user.name||user.email}</span>{user.isAdmin&&<Link className="account-link" href="/admin">Quản trị</Link>}<button className="account-link logout-button" onClick={logout}>Đăng xuất</button></>:<Link href="/auth/login" className="account-link">Tài khoản</Link>}<Link className="cart-link" href="/cart" aria-label="Giỏ hàng"><ShoppingBag size={20}/><span>Giỏ hàng</span><b>{count}</b></Link></div></header>{open&&<nav className="mobile-nav">{links.map(([label,href])=><Link onClick={()=>setOpen(false)} key={href} href={href}>{label}</Link>)}<Link href={user?.isAdmin?'/admin':'/auth/login'}>{user?.isAdmin?'Quản trị':'Tài khoản'}</Link>{user&&<button onClick={logout}>Đăng xuất</button>}</nav>}</>}
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react';
+import { getCart } from '@/lib/cart';
+import { MienWordmark } from './mien-wordmark';
+
+const routes = [
+  ['Cửa hàng', '/shop'],
+  ['Bộ sưu tập', '/collections'],
+  ['Chạm Hương', '/discovery'],
+  ['Dệt Hương', '/customize'],
+  ['Chuyện của hương', '/scents'],
+  ['Về Miên Hương', '/about'],
+] as const;
+
+export function SiteHeader() {
+  const pathname = usePathname();
+  const [count, setCount] = useState(0);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const updateCart = () => setCount(getCart().reduce((sum, item) => sum + item.quantity, 0));
+    updateCart();
+    window.addEventListener('cart-updated', updateCart);
+    window.addEventListener('storage', updateCart);
+    return () => {
+      window.removeEventListener('cart-updated', updateCart);
+      window.removeEventListener('storage', updateCart);
+    };
+  }, []);
+
+  const navLinks = routes.map(([label, href]) => (
+    <Link
+      key={href}
+      href={href}
+      aria-current={pathname === href || pathname.startsWith(href + '/') ? 'page' : undefined}
+      onClick={() => setOpen(false)}
+    >
+      {label}
+    </Link>
+  ));
+
+  return (
+    <div className="mh-header-wrap">
+      <p className="mh-announcement">Gói hồn Việt, dệt miền ký ức</p>
+      <header className="mh-header" onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false); }}>
+        <div className="mh-header-inner">
+          <button
+            type="button"
+            className="mh-icon-action mh-menu-button"
+            aria-expanded={open}
+            aria-controls="mh-mobile-nav"
+            aria-label={open ? 'Đóng danh mục' : 'Mở danh mục'}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <X size={22} /> : <Menu size={22} />}
+          </button>
+          <MienWordmark />
+          <nav className="mh-main-nav" aria-label="Điều hướng chính">
+            {navLinks}
+          </nav>
+          <div className="mh-tools">
+            <Link className="mh-icon-action" href="/shop#tim-kiem" aria-label="Tìm kiếm sản phẩm" title="Tìm kiếm" onClick={() => setOpen(false)}>
+              <Search size={20} />
+            </Link>
+            <Link className="mh-icon-action mh-account-action" href="/account" aria-label="Tài khoản" title="Tài khoản" onClick={() => setOpen(false)}>
+              <UserRound size={19} />
+            </Link>
+            <Link className="mh-icon-action mh-bag" href="/cart" aria-label={count ? `Giỏ hàng, ${count} sản phẩm` : 'Giỏ hàng'} title="Giỏ hàng" onClick={() => setOpen(false)}>
+              <ShoppingBag size={20} />
+              {!!count && <span aria-hidden="true">{count > 99 ? '99+' : count}</span>}
+            </Link>
+          </div>
+        </div>
+        <nav id="mh-mobile-nav" className="mh-mobile-nav" aria-label="Điều hướng trên điện thoại" hidden={!open}>
+          {navLinks}
+          <Link href="/account" onClick={() => setOpen(false)}>Tài khoản</Link>
+        </nav>
+      </header>
+    </div>
+  );
+}

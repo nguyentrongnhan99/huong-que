@@ -1,5 +1,27 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowUpRight } from 'lucide-react';
-import { formatPrice, imageUrl } from '@/lib/data';
-import type { Product } from '@/lib/data';
-export function ProductCard({ product }: { product: Product }) { return <article className="product-card"><Link href={`/shop/${product.slug}`} className="product-photo" style={{ backgroundImage: `url('${imageUrl(product.image, 800)}')` }}>{product.tag && <span className="product-tag">{product.tag}</span>}</Link><div className="product-info"><div className="product-meta">{product.scent} · {product.region}</div><h3><Link href={`/shop/${product.slug}`}>{product.name}</Link></h3><div className="product-bottom"><span>{formatPrice(product.price)}</span><Link className="text-link" href={`/shop/${product.slug}`}>Khám phá <ArrowUpRight size={13}/></Link></div></div></article>; }
+import { formatPrice } from '@/lib/data';
+import { getCollection, type SignatureProduct } from '@/lib/mien-huong';
+import styles from './catalog.module.css';
+
+export function ProductCard({ product }: { product: SignatureProduct }) {
+  const collection = getCollection(product.collection);
+  return (
+    <article className={styles.productCard}>
+      <Link href={`/shop/${product.slug}`} className={styles.productImage} tabIndex={-1} aria-hidden="true">
+        <Image src={product.image} alt="" fill unoptimized sizes="(max-width: 520px) 100vw, (max-width: 900px) 50vw, 33vw" />
+        <span className={styles.imageNote}>Ảnh minh họa</span>
+      </Link>
+      <div className={styles.productInfo}>
+        <p className={styles.kicker}>{collection?.name} · {product.weight} g</p>
+        <h3><Link href={`/shop/${product.slug}`}>{product.name}</Link></h3>
+        <p className={styles.description}>{product.description}</p>
+        <div className={styles.priceRow}>
+          <strong>{formatPrice(product.price)}</strong>
+          <Link className={`text-link ${styles.arrowLink}`} href={`/shop/${product.slug}`} aria-label={`Xem chi tiết ${product.name}`}>Xem chi tiết <ArrowUpRight size={15} aria-hidden="true" /></Link>
+        </div>
+      </div>
+    </article>
+  );
+}

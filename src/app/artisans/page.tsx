@@ -1,4 +1,28 @@
 import type { Metadata } from 'next';
-import { imageUrl } from '@/lib/data';
-export const metadata:Metadata={title:'Nghệ nhân Bát Tràng'};
-export default function Artisans(){return <><section className="page-hero"><span className="eyebrow-light">NHỮNG ĐÔI TAY LÀM NÊN HƯƠNG QUÊ</span><h1>Gốm kể chuyện bằng nét vẽ</h1><p>Mỗi chiếc hũ được tạo nên bởi những người thợ đã dành nhiều năm bên đất, men và lửa.</p></section><section className="section container"><div className="artisan-layout"><div className="artisan-image" style={{backgroundImage:`url('${imageUrl('photo-1578749556568-bc2c40e68b61',1000)}')`}}/><div className="artisan-copy"><span className="eyebrow-light">LÀNG GỐM BÁT TRÀNG</span><h2>Nét vẽ đi qua đôi tay người thợ.</h2><p>Đất được nhào, tạo hình, hong khô, phủ men rồi nung ở nhiệt độ cao. Sau đó, từng họa tiết nhỏ được vẽ lên hũ bằng sự kiên nhẫn của người nghệ nhân.</p><p>Mỗi nét vẽ mang dấu ấn riêng của bàn tay làm gốm. Chúng mình yêu những điều không hoàn toàn giống nhau ấy: một đường men đậm hơn, một cánh hoa mềm hơn, một chiếc hũ có câu chuyện của riêng nó.</p><div className="notice">Video quy trình vẽ gốm sẽ được đặt tại đây khi có tệp video của nghệ nhân.</div></div></div><div className="video-placeholder"><div><span style={{fontSize:34}}>▶</span><span>Không gian video: Nghệ nhân vẽ họa tiết trên hũ gốm</span></div></div></section></>}
+import Link from 'next/link';
+
+export const metadata: Metadata = { title: 'Gốm và bao bì' };
+
+export default function Craft() {
+  return (
+    <>
+      <header className="mh-page-hero">
+        <p className="mh-overline">CẢM HỨNG GỐM VIỆT</p>
+        <h1>Từ màu đất đến nét men</h1>
+        <p>Dáng hũ gốm tròn, thành thẳng, nắp phẳng và sắc men bóng gợi lại vẻ thân thuộc của gốm Bát Tràng.</p>
+      </header>
+      <section className="mh-prose mh-section" aria-label="Thiết kế hũ và hộp nến">
+        <h2>Sắc men</h2>
+        <p>Miên Hương chọn các sắc trắng ngà, vàng rơm nhạt, nâu da lươn, nâu đỏ trầu, xanh rêu, xanh men ngọc và trắng ngà vẽ lam để gợi nhớ màu đất, màu lá và vật dụng trong nhà.</p>
+        <h2>Họa tiết</h2>
+        <p>Hoa sen, hoa bưởi, hoa cúc, hoa sữa, ấm trà, xe đạp, bông lúa, đống rơm, cánh diều và chim én là những hình ảnh được đưa vào thiết kế hũ.</p>
+        <h2>Hộp quà</h2>
+        <p>Mỗi bộ sưu tập có hộp giấy màu và họa tiết riêng. Những thiết kế quà tặng lấy cảm hứng từ mái nhà truyền thống, cửa chớp, tranh phong cảnh nhiều lớp và hộp bát giác. Bạn có thể xem các mẫu hộp áp dụng trên trang từng sản phẩm.</p>
+        <div className="mh-actions">
+          <Link className="mh-button" href="/customize">Chọn men và họa tiết</Link>
+          <Link className="mh-text-link" href="/collections">Khám phá bộ sưu tập</Link>
+        </div>
+      </section>
+    </>
+  );
+}

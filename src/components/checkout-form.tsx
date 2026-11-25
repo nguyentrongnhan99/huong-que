@@ -1,11 +1,74 @@
 'use client';
-import { FormEvent,useEffect,useState } from 'react';
-import type { CartItem } from '@/lib/cart';
-import { getCart,saveCart } from '@/lib/cart';
+
+import Link from 'next/link';
+import { useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { saveCart } from '@/lib/cart';
+import { useCart } from '@/lib/use-cart';
 import { formatPrice } from '@/lib/data';
 
-export function CheckoutForm(){const [items,setItems]=useState<CartItem[]>([]);const [gift,setGift]=useState(true);const [paying,setPaying]=useState(false);const [paid,setPaid]=useState(false);const [message,setMessage]=useState('');const [orderCode,setOrderCode]=useState('');const [minDeliveryDate,setMinDeliveryDate]=useState('');useEffect(()=>{setItems(getCart());setMinDeliveryDate(new Date(Date.now()+86400000).toISOString().slice(0,10))},[]);const subtotal=items.reduce((n,x)=>n+x.price*x.quantity,0);const total=subtotal+(gift?35000:0);
-  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!items.length){setMessage('Giỏ hàng của bạn đang trống.');return}setPaying(true);setMessage('');const fd=new FormData(e.currentTarget);const payload={name:String(fd.get('name')),email:String(fd.get('email')),phone:String(fd.get('phone')),address:String(fd.get('address')),deliveryDate:String(fd.get('delivery_date')),giftWrap:gift,note:String(fd.get('note')||''),items};try{const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok){setMessage(result.error||'Không lưu được đơn hàng.');return}setOrderCode(result.orderCode);setPaid(true);saveCart([]);setItems([]);window.scrollTo({top:0,behavior:'smooth'})}catch{setMessage('Không kết nối được máy chủ. Hãy kiểm tra MySQL và chạy lại website.')}finally{setPaying(false)}}
-  if(paid)return <div className="empty-state" style={{padding:45}}><span className="eyebrow-light">THANH TOÁN DEMO THÀNH CÔNG</span><h2 style={{font:'32px var(--serif)',fontWeight:400}}>Cảm ơn bạn đã chọn Hương Quê.</h2><p>Đơn hàng <strong>{orderCode}</strong> đã lưu vào MySQL. QR chỉ mô phỏng thanh toán.</p><a className="btn" href="/shop">Tiếp tục khám phá</a></div>;
-  return <div className="checkout-grid"><form className="form-stack" onSubmit={submit}><h2 style={{font:'28px var(--serif)',fontWeight:400,margin:0}}>Thông tin nhận hàng</h2><label>Họ và tên<input name="name" required autoComplete="name"/></label><label>Email<input name="email" required type="email" autoComplete="email"/></label><label>Số điện thoại<input name="phone" required type="tel" autoComplete="tel"/></label><label>Địa chỉ giao hàng<textarea name="address" required autoComplete="street-address"/></label><label>Ngày bạn muốn nhận<input name="delivery_date" type="date" min={minDeliveryDate} required/></label><label className="choice-line"><input type="checkbox" checked={gift} onChange={e=>setGift(e.target.checked)}/> Gói quà giấy dó và ruy băng (+35.000đ)</label><label>Lời nhắn cho người nhận<textarea name="note" maxLength={300}/></label><button disabled={paying||items.length===0} className="btn">{paying?'Đang lưu đơn…':'Tôi đã quét QR và xác nhận demo'}</button>{message&&<p className="notice" role="status">{message}</p>}</form><aside className="summary-card"><h2>Thanh toán QR demo</h2><p style={{fontSize:11}}>Quét mã minh họa bên dưới. Nút xác nhận chỉ tạo đơn demo; không phát sinh giao dịch ngân hàng.</p><div className="qr-box"><div className="qr-code" aria-label="Mã QR thanh toán mô phỏng"/></div><div className="summary-line"><span>Hương Quê · Demo</span><span>{formatPrice(total)}</span></div><div className="summary-line"><span>Mã đơn</span><span>Được tạo sau xác nhận</span></div><hr style={{border:0,borderTop:'1px solid var(--line)'}}/>{items.map(x=><div className="summary-line" key={x.id}><span>{x.name} × {x.quantity}</span><span>{formatPrice(x.price*x.quantity)}</span></div>)}<div className="summary-line summary-total"><span>Tổng cộng</span><span>{formatPrice(total)}</span></div></aside></div>
+export const receiptKey = 'mien-huong-latest-order';
+
+export function CheckoutForm({ date }: { date: string }) {
+  const items = useCart();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const requestId = useRef('');
+  const router = useRouter();
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
+    setError('');
+    requestId.current ||= crypto.randomUUID();
+    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+    try {
+      const response = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...values, items, requestId: requestId.current }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setError(result.error || 'Chưa lưu được đơn.');
+        return;
+      }
+      sessionStorage.setItem(receiptKey, JSON.stringify(result));
+      saveCart([]);
+      router.push('/orders/confirmation');
+    } catch {
+      setError('Chưa thể xác nhận đơn. Mời bạn thử lại.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (!items) return <p role="status">Đang mở đơn hàng…</p>;
+  if (!items.length) return <div className="commerce-panel"><h2>Giỏ hàng đang trống</h2><Link className="btn" href="/shop">Chọn nến</Link></div>;
+  if (items.some(item => !item.selection)) return <div className="commerce-panel"><h2>Giỏ hàng cần cập nhật</h2><p>Hãy bỏ các sản phẩm cũ trước khi đặt hàng.</p><Link className="btn" href="/cart">Về giỏ hàng</Link></div>;
+
+  return (
+    <div className="checkout-grid">
+      <form className="form-stack commerce-panel" onSubmit={submit}>
+        <h2>Thông tin nhận hàng</h2>
+        <label>Họ và tên<input name="name" required autoComplete="name" minLength={2} maxLength={120} /></label>
+        <label>Email<input name="email" type="email" required autoComplete="email" maxLength={254} /></label>
+        <label>Số điện thoại<input name="phone" type="tel" required autoComplete="tel" minLength={8} maxLength={40} /></label>
+        <label>Địa chỉ nhận hàng<textarea name="address" required autoComplete="street-address" minLength={8} maxLength={500} /></label>
+        <label>Ngày muốn nhận hàng<input name="deliveryDate" type="date" min={date} required /></label>
+        <label>Ghi chú cho đơn hàng<textarea name="note" maxLength={300} /></label>
+        <p className="notice">Thanh toán mô phỏng. Bạn có thể hoàn thành trải nghiệm đặt hàng mà không cần chuyển tiền.</p>
+        {error && <p className="notice" role="alert">{error}</p>}
+        <button className="btn" disabled={submitting}>{submitting ? 'Đang lưu đơn…' : 'Xác nhận đơn mô phỏng'}</button>
+      </form>
+      <aside className="commerce-panel">
+        <h2>Đơn hàng của bạn</h2>
+        {items.map(item => <div className="summary-line" key={item.id}><span>{item.name} × {item.quantity}</span><span>{formatPrice(item.price * item.quantity)}</span></div>)}
+        <div className="summary-line summary-total"><span>Tổng giá mô phỏng</span><strong>{formatPrice(items.reduce((sum, item) => sum + item.price * item.quantity, 0))}</strong></div>
+        <Link className="text-link" href="/cart">Sửa giỏ hàng</Link>
+      </aside>
+    </div>
+  );
 }

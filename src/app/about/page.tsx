@@ -1,5 +1,53 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { imageUrl } from '@/lib/data';
-export const metadata:Metadata={title:'Câu chuyện Hương Quê'};
-export default function About(){return <><section className="page-hero"><span className="eyebrow-light">VỀ HƯƠNG QUÊ</span><h1>Để hương nhà<br/>ở lại bên mình.</h1><p>Chúng mình tin một món quà có thể mang theo quê nhà — trong mùi hương, nét vẽ và lời nhắn dành riêng cho một người.</p></section><section className="section container"><div className="artisan-layout"><div className="artisan-image" style={{backgroundImage:`url('${imageUrl('photo-1578749556568-bc2c40e68b61',1000)}')`}}/><div className="artisan-copy"><span className="eyebrow-light">Ý TƯỞNG TỪ NHỮNG ĐIỀU GẦN GŨI</span><h2>Mùi ký ức, gửi trong gốm Việt.</h2><p>Hương Quê bắt đầu từ một câu hỏi giản dị: nếu nhớ nhà có một mùi hương, mùi ấy sẽ là gì? Có thể là hoa sữa trên phố Hà Nội, bồ kết trong mái tóc bà, hay nén trầm chiều cuối năm.</p><p>Chúng mình kết nối những mùi hương thân thuộc với chiếc hũ gốm Bát Tràng được nghệ nhân vẽ tay. Khách hàng tự chọn màu men, họa tiết và lời nhắn để món quà mang dấu ấn riêng.</p><p>Khi ngọn nến đã cháy hết, chiếc hũ vẫn có thể ở lại: đựng một nhành hoa, vài món đồ nhỏ hay một kỷ niệm bạn muốn giữ.</p><Link className="btn" href="/customize">Tạo món quà mang ký ức <span>→</span></Link></div></div></section><section className="quote-block"><span className="eyebrow-light">ĐIỀU HƯƠNG QUÊ GÌN GIỮ</span><blockquote>Đưa những nét đẹp bình dị của văn hóa Việt đến gần người trẻ và những người con xa quê.</blockquote><span>NHỮNG CHIẾC HŨ CÓ THỂ ĐƯỢC DÙNG LẠI</span></section></>}
+
+export const metadata: Metadata = {
+  title: 'Về Miên Hương',
+  description: 'Thương hiệu nến thơm kể chuyện ký ức Việt qua mùi hương, gốm và những lời nhắn riêng.',
+};
+
+export default function About() {
+  return (
+    <>
+      <header className="mh-page-hero">
+        <p className="mh-overline">VỀ MIÊN HƯƠNG</p>
+        <h1>Gói hồn Việt, dệt miền ký ức</h1>
+        <p>Miên Hương là thương hiệu nến thơm lấy cảm hứng từ đời sống Việt. Mỗi mùi hương là một cách lưu giữ nơi chốn, con người và những khoảnh khắc từng khiến ta thấy mình thuộc về.</p>
+      </header>
+
+      <section className="mh-prose mh-section" aria-label="Câu chuyện thương hiệu">
+        <h2>Mùi hương đưa ta về đâu?</h2>
+        <p>Có người nhớ một buổi chiều ngồi chờ bà nấu nước bồ kết. Có người nhớ gánh hoa qua ngõ, chén trà buổi sớm hay khói trầm chiều ba mươi. Miên Hương bắt đầu từ những ký ức như thế.</p>
+        <p>Với Chạm Hương, bạn chọn ba cây nến nhỏ để tìm mùi mình yêu. Gửi Hương kể chuyện qua bốn bộ sưu tập về mái nhà, bốn mùa, phố thị và Tết. Dệt Hương dành cho những ai muốn tự chọn ba tầng sáp, thiết kế hũ và gửi một lời nhắn bằng mã QR.</p>
+      </section>
+
+      <section className="mh-shell mh-craft" aria-labelledby="mh-about-craft">
+        <div className="mh-craft-image">
+          <Image src={imageUrl('photo-1578749556568-bc2c40e68b61', 1200)} alt="Những món đồ gốm với các sắc men khác nhau" fill unoptimized sizes="(max-width: 800px) 90vw, 45vw" />
+        </div>
+        <div className="mh-craft-copy">
+          <p className="mh-overline">GỐM VÀ HỌA TIẾT VIỆT</p>
+          <h2 id="mh-about-craft">Hoài niệm trong hơi thở hiện đại</h2>
+          <p>Hũ nến lấy cảm hứng từ dáng trụ, nắp phẳng và sắc men gốm Bát Tràng. Những hình ảnh như ấm trà, hoa bưởi, cánh diều đi vào thiết kế bằng đường nét gọn gàng của hôm nay.</p>
+          <Link className="mh-text-link" href="/artisans">Khám phá hũ gốm và bao bì <ArrowRight size={15} aria-hidden="true" /></Link>
+        </div>
+      </section>
+
+      <section className="mh-home-studio">
+        <div className="mh-shell mh-section mh-studio-intro">
+          <div>
+            <h2>Giữ lại một câu chuyện</h2>
+            <p>Chọn một hũ nến để đọc câu chuyện của Miên Hương, hoặc tạo một lời nhắn dành cho người bạn muốn nhớ đến.</p>
+          </div>
+          <div className="mh-actions">
+            <Link className="mh-button mh-button-light" href="/scents">Đọc chuyện của hương</Link>
+            <Link className="mh-button mh-button-light" href="/customize">Bắt đầu Dệt Hương</Link>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

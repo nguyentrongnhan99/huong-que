@@ -1,9 +1,176 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
-import {QRCodeCanvas} from 'qrcode.react';
-import {toPortableWav} from '@/lib/portable-audio';
-export function VoiceGreeting({onChange,onBusy}:{onChange:(url:string,qr:string)=>void;onBusy:(busy:boolean)=>void}){const [status,setStatus]=useState('');const [uploading,setUploading]=useState(false);const [recording,setRecording]=useState(false);const [seconds,setSeconds]=useState(0);const [url,setUrl]=useState('');const recorder=useRef<MediaRecorder|null>(null);const stream=useRef<MediaStream|null>(null);const timer=useRef<ReturnType<typeof setInterval>|null>(null);const qrRef=useRef<HTMLCanvasElement>(null);const callback=useRef(onChange);callback.current=onChange;
- useEffect(()=>{if(url&&qrRef.current)callback.current(url,qrRef.current.toDataURL());else if(!url)callback.current('','')},[url]);useEffect(()=>()=>{if(timer.current)clearInterval(timer.current);stream.current?.getTracks().forEach(t=>t.stop())},[]);
- async function start(){if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){setStatus('Trình duyệt chưa hỗ trợ ghi âm. Hãy dùng Chrome hoặc Edge qua HTTPS.');return}try{const s=await navigator.mediaDevices.getUserMedia({audio:true});stream.current=s;const r=new MediaRecorder(s);recorder.current=r;const chunks:BlobPart[]=[];r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};onBusy(true);r.onstop=async()=>{s.getTracks().forEach(t=>t.stop());stream.current=null;if(timer.current)clearInterval(timer.current);setRecording(false);const blob=new Blob(chunks,{type:r.mimeType||'audio/webm'});if(!blob.size){setStatus('Không thu được âm thanh. Vui lòng thử lại.');onBusy(false);return}setUploading(true);setStatus('Đang lưu lời chúc…');try{const portable=await toPortableWav(blob);const fd=new FormData();fd.append('audio',portable,'loi-chuc.wav');const res=await fetch('/api/voice',{method:'POST',body:fd});const data=await res.json();if(!res.ok)throw new Error(data.error);setUrl(`${location.origin}/voice/${data.id}`);setStatus('Đã lưu lời chúc. Quét mã để nghe.')}catch(e){setStatus(e instanceof Error?e.message:'Không lưu được lời chúc.')}finally{setUploading(false);onBusy(false)}};r.start();setUrl('');setSeconds(0);setRecording(true);setStatus('Đang ghi âm. Tự dừng sau 29 giây.');let count=0;timer.current=setInterval(()=>{count++;setSeconds(count);if(count>=29&&r.state==='recording')r.stop()},1000)}catch{onBusy(false);setStatus('Không thể mở micro. Vui lòng cho phép quyền micro và thử lại.')}}
- function stop(){if(recorder.current?.state==='recording')recorder.current.stop()}
- return <div><div className="option-grid"><button type="button" className="option" disabled={recording||uploading} onClick={start}>🎙 {url?'Ghi âm lại':'Bắt đầu ghi âm'}</button>{recording&&<button type="button" className="option selected" onClick={stop}>Dừng · {seconds}s / 29s</button>}{url&&<button type="button" className="option" onClick={()=>{setUrl('');setStatus('Đã bỏ lời ghi âm khỏi thiết kế.')}}>Bỏ ghi âm</button>}</div><p role="status">{status}</p>{url&&<div><p>Nghe lại lời chúc trước khi thêm vào giỏ:</p><audio controls preload="metadata" src={url.replace('/voice/','/api/voice/')}/><p>Quét mã này để nghe lời chúc:</p><QRCodeCanvas ref={qrRef} value={url} size={160} level="M" marginSize={4}/><p><a className="text-link" href={url} target="_blank" rel="noreferrer">Mở trang lời chúc ↗</a></p></div>}</div>}
+
+import { useEffect, useRef, useState } from 'react';
+import { Mic, Upload } from 'lucide-react';
+import { toPortableWav } from '@/lib/portable-audio';
+import styles from './memory-studio.module.css';
+
+const recordingLimit = 29;
+const maxSourceBytes = 12 * 1024 * 1024;
+type VoicePhase = 'idle' | 'asking' | 'recording' | 'saving';
+
+type Props = {
+  voiceId: string;
+  onChange: (voiceId: string) => void;
+  onBusy: (busy: boolean) => void;
+};
+
+export function VoiceGreeting({ voiceId, onChange, onBusy }: Props) {
+  const [phase, setPhase] = useState<VoicePhase>('idle');
+  const [status, setStatus] = useState('');
+  const [seconds, setSeconds] = useState(0);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const clock = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const upload = useRef<AbortController | null>(null);
+  const alive = useRef(false);
+
+  function releaseDevice() {
+    if (clock.current) clearInterval(clock.current);
+    if (stopTimer.current) clearTimeout(stopTimer.current);
+    clock.current = null;
+    stopTimer.current = null;
+    stream.current?.getTracks().forEach(track => track.stop());
+    stream.current = null;
+  }
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      upload.current?.abort();
+      if (recorder.current) {
+        recorder.current.onstop = null;
+        if (recorder.current.state === 'recording') recorder.current.stop();
+      }
+      releaseDevice();
+    };
+  }, []);
+
+  function finish() {
+    if (!alive.current) return;
+    onBusy(false);
+    setPhase('idle');
+  }
+
+  async function save(blob: Blob, fromFile = false) {
+    if (!blob.size) {
+      setStatus('Không thu được âm thanh. Vui lòng thử lại.');
+      finish();
+      return;
+    }
+    const controller = new AbortController();
+    upload.current = controller;
+    setPhase('saving');
+    setStatus('Đang chuẩn bị đoạn ghi âm…');
+    try {
+      const wav = await toPortableWav(blob, fromFile ? { maxSourceDuration: recordingLimit } : undefined);
+      if (controller.signal.aborted) return;
+      const form = new FormData();
+      form.append('audio', wav, 'loi-nhan.wav');
+      const response = await fetch('/api/voice', { method: 'POST', body: form, signal: controller.signal });
+      const result = await response.json();
+      if (!response.ok || !/^[a-f0-9]{48}$/.test(result.id)) {
+        throw new Error(result.error || 'Không lưu được đoạn ghi âm.');
+      }
+      if (!alive.current) return;
+      onChange(result.id);
+      setStatus('Đã lưu đoạn ghi âm. Bạn có thể nghe lại bên dưới.');
+    } catch (error) {
+      if (!controller.signal.aborted && alive.current) {
+        setStatus(error instanceof DOMException && error.name === 'EncodingError'
+          ? 'Không đọc được tệp âm thanh. Hãy thử tệp MP3, WAV hoặc M4A.'
+          : error instanceof Error ? error.message : 'Không lưu được đoạn ghi âm.');
+      }
+    } finally {
+      if (upload.current === controller) upload.current = null;
+      finish();
+    }
+  }
+
+  async function start() {
+    if (phase !== 'idle') return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setStatus('Trình duyệt chưa hỗ trợ ghi âm. Bạn vẫn có thể tải tệp âm thanh lên.');
+      return;
+    }
+    onBusy(true);
+    setPhase('asking');
+    setStatus('Đang chờ quyền sử dụng micro…');
+    try {
+      const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!alive.current) {
+        audioStream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      stream.current = audioStream;
+      const mediaRecorder = new MediaRecorder(audioStream);
+      recorder.current = mediaRecorder;
+      const chunks: BlobPart[] = [];
+      mediaRecorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+      mediaRecorder.onstop = () => {
+        releaseDevice();
+        if (alive.current) void save(new Blob(chunks, { type: mediaRecorder.mimeType || 'audio/webm' }));
+      };
+      mediaRecorder.onerror = () => {
+        mediaRecorder.onstop = null;
+        releaseDevice();
+        setStatus('Micro bị gián đoạn. Bạn có thể ghi âm lại hoặc tải tệp lên.');
+        finish();
+      };
+      mediaRecorder.start();
+      setPhase('recording');
+      setSeconds(0);
+      setStatus('Đang ghi âm. Bản ghi sẽ tự dừng sau 29 giây.');
+      const startedAt = performance.now();
+      clock.current = setInterval(() => setSeconds(Math.min(recordingLimit, Math.floor((performance.now() - startedAt) / 1000))), 250);
+      stopTimer.current = setTimeout(() => {
+        if (mediaRecorder.state === 'recording') mediaRecorder.stop();
+      }, recordingLimit * 1000);
+    } catch {
+      releaseDevice();
+      if (alive.current) setStatus('Không mở được micro. Hãy kiểm tra quyền sử dụng micro hoặc tải tệp lên.');
+      finish();
+    }
+  }
+
+  function uploadFile(file: File | undefined) {
+    if (!file || phase !== 'idle') return;
+    if (file.size > maxSourceBytes) {
+      setStatus('Hãy chọn một tệp âm thanh nhỏ hơn 12 MB.');
+      return;
+    }
+    onBusy(true);
+    void save(file, true);
+  }
+
+  return (
+    <div className={styles.voice}>
+      <div className={styles.controlRow}>
+        {phase === 'recording' ? (
+          <button type="button" className="btn" onClick={() => {
+            if (recorder.current?.state === 'recording') recorder.current.stop();
+          }}>Dừng · {seconds} / {recordingLimit} giây</button>
+        ) : (
+          <button type="button" className="option" disabled={phase !== 'idle'} onClick={start}>
+            <Mic size={16} aria-hidden="true" /> {voiceId ? 'Ghi âm lại' : 'Ghi âm'}
+          </button>
+        )}
+        <button type="button" className="option" disabled={phase !== 'idle'} onClick={() => input.current?.click()}>
+          <Upload size={16} aria-hidden="true" /> Tải tệp lên
+        </button>
+        <input ref={input} type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm" hidden aria-label="Tệp âm thanh"
+          onChange={event => { uploadFile(event.target.files?.[0]); event.target.value = ''; }} />
+        {voiceId && <button type="button" className="text-link" disabled={phase !== 'idle'} onClick={() => {
+          onChange('');
+          setStatus('Đã bỏ đoạn ghi âm khỏi thiết kế.');
+        }}>Bỏ bản ghi</button>}
+      </div>
+      <p className={styles.help}>Tối đa 29 giây. Có thể nghe lại trước khi tạo QR.</p>
+      {status && <p className={styles.help} role="status">{status}</p>}
+      {voiceId && <audio controls preload="metadata" aria-label="Nghe lại lời nhắn" src={`/api/voice/${voiceId}`} />}
+    </div>
+  );
+}

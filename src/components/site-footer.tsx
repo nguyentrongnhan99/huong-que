@@ -1,10 +1,81 @@
 'use client';
-import Link from 'next/link';
-import { FormEvent, useState } from 'react';
-import { Camera, ArrowUpRight } from 'lucide-react';
 
-export function SiteFooter() {
+import Link from 'next/link';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { MienWordmark } from './mien-wordmark';
+
+export function SiteFooter({ socialUrl }: { socialUrl?: string }) {
   const [message, setMessage] = useState('');
-  async function subscribe(e: FormEvent<HTMLFormElement>) { e.preventDefault(); const form=e.currentTarget; setMessage(''); const data = new FormData(form); const email = String(data.get('email') || '').trim().toLowerCase(); try { const response=await fetch('/api/subscriptions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});const result=await response.json();if(!response.ok){setMessage(result.error||'Chưa gửi được email đăng ký.');return}setMessage('Cảm ơn bạn, thư từ Hương Quê sẽ sớm ghé thăm.');form.reset()}catch{setMessage('Không kết nối được máy chủ. Hãy kiểm tra MySQL và chạy lại website.')} }
-  return <footer className="site-footer"><div className="footer-main"><div><Link href="/" className="brand footer-brand"><span className="brand-mark">H</span><span>HƯƠNG QUÊ<small>GỐM · NẾN · KÝ ỨC</small></span></Link><p className="footer-note">Một chút hương quê, một chút bình yên đặt trong chiếc hũ gốm được làm bằng đôi tay người thợ.</p><a className="social-link" href="https://instagram.com" target="_blank" rel="noreferrer"><Camera size={17}/> Instagram <ArrowUpRight size={15}/></a></div><div><h3>Khám phá</h3><Link href="/shop">Nến làm sẵn</Link><Link href="/customize">Tự thiết kế nến</Link><Link href="/scents">Ký ức mùi hương</Link><Link href="/artisans">Gặp nghệ nhân</Link></div><div><h3>Chăm sóc khách hàng</h3><Link href="/contact">Liên hệ</Link><Link href="/faq">Câu hỏi thường gặp</Link><Link href="/about">Câu chuyện của chúng tôi</Link></div><div className="newsletter"><span className="eyebrow">LÁ THƯ TỪ HƯƠNG QUÊ</span><h3>Những điều nhỏ lành<br/>gửi vào hộp thư bạn.</h3><form onSubmit={subscribe}><input type="email" name="email" placeholder="Địa chỉ email của bạn" required aria-label="Địa chỉ email"/><button aria-label="Đăng ký nhận tin"><ArrowUpRight size={19}/></button></form><p>{message || 'Thư mới, câu chuyện mùi hương và những bộ sưu tập theo mùa.'}</p></div></div><div className="footer-bottom"><span>© 2026 Hương Quê. Được làm bằng sự trân trọng dành cho nghề gốm Việt.</span><span>Thủ công tại Bát Tràng, Việt Nam</span></div></footer>;
+  const [busy, setBusy] = useState(false);
+
+  async function subscribe(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const email = String(new FormData(form).get('email') || '').trim().toLowerCase();
+    setMessage('');
+    setBusy(true);
+    try {
+      const response = await fetch('/api/subscriptions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      if (!response.ok) {
+        setMessage(response.status === 409 ? 'Bạn đã đăng ký nhận thư bằng email này.' : 'Chưa thể đăng ký. Vui lòng thử lại sau.');
+        return;
+      }
+      setMessage('Miên Hương đã nhận đăng ký của bạn. Cảm ơn bạn đã ghé thăm.');
+      form.reset();
+    } catch {
+      setMessage('Chưa thể đăng ký. Vui lòng thử lại sau.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <footer className="mh-footer">
+      <div className="mh-shell">
+        <div className="mh-footer-grid">
+          <section className="mh-footer-brand">
+            <MienWordmark />
+            <p>Gói hồn Việt, dệt miền ký ức.</p>
+            <p>Nến thơm, gốm Việt và những câu chuyện có thể mang về nhà.</p>
+          </section>
+          <nav aria-label="Khám phá Miên Hương">
+            <h2>Khám phá</h2>
+            <Link href="/collections">Bộ sưu tập</Link>
+            <Link href="/discovery">Chạm Hương</Link>
+            <Link href="/customize">Dệt Hương</Link>
+            <Link href="/scents">Chuyện của hương</Link>
+          </nav>
+          <nav aria-label="Hỗ trợ khách hàng">
+            <h2>Hỗ trợ</h2>
+            <Link href="/orders/track">Tra cứu đơn hàng</Link>
+            <Link href="/wishlist">Danh sách yêu thích</Link>
+            <Link href="/contact">Liên hệ</Link>
+            <Link href="/faq">Câu hỏi thường gặp</Link>
+            <Link href="/policies">Chính sách</Link>
+            {socialUrl && <a href={socialUrl} target="_blank" rel="noreferrer">Mạng xã hội <ArrowUpRight size={13} aria-hidden="true" /></a>}
+          </nav>
+          <section className="mh-newsletter" aria-labelledby="thu-mien-huong">
+            <h2 id="thu-mien-huong">Thư từ Miên Hương</h2>
+            <p>Nhận tin về bộ sưu tập và những câu chuyện mùi hương mới.</p>
+            <form onSubmit={subscribe}>
+              <label htmlFor="mh-newsletter-email" className="sr-only">Địa chỉ email</label>
+              <input id="mh-newsletter-email" name="email" type="email" autoComplete="email" placeholder="Địa chỉ email" required />
+              <button disabled={busy} aria-label="Đăng ký nhận thư"><ArrowRight size={19} aria-hidden="true" /></button>
+            </form>
+            <p className="mh-newsletter-status" role="status">{message}</p>
+          </section>
+        </div>
+        <div className="mh-footer-bottom">
+          <span>© Miên Hương</span>
+          <Link href="/about">Câu chuyện thương hiệu <ArrowUpRight size={12} aria-hidden="true" /></Link>
+        </div>
+      </div>
+    </footer>
+  );
 }

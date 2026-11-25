@@ -1,6 +1,25 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ArrowUpRight } from 'lucide-react';
 import { ShopCatalog } from '@/components/shop-catalog';
-import { getProducts } from '@/lib/catalog';
-export const metadata:Metadata={title:'Nến làm sẵn'};
-export default async function Shop(){const products=await getProducts();return <><section className="page-hero"><span className="eyebrow-light">BỘ SƯU TẬP HƯƠNG QUÊ</span><h1>Chọn một miền nhớ</h1><p>Nến gốm làm thủ công theo mẻ nhỏ, kể những câu chuyện Việt qua từng nốt hương. Chọn một bộ sample để làm quen trước khi chọn chiếc hũ lớn.</p></section><section className="container page-content"><div className="notice" style={{marginBottom:24}}>Chưa biết mình hợp mùi nào? <Link href="#chon-mui"><strong>Khám phá các mẫu thử</strong></Link> · Chọn “Chỉ xem mùi có sample” để tìm hương phù hợp.</div><div id="chon-mui"><ShopCatalog products={products}/></div></section></>}
+import { getCollection, products } from '@/lib/mien-huong';
+import styles from '@/components/catalog.module.css';
+
+export const metadata: Metadata = { title: 'Cửa hàng Gửi Hương', description: 'Khám phá 16 mẫu nến thơm của Miên Hương qua bốn bộ sưu tập kể chuyện ký ức Việt.' };
+
+type ShopProps = { searchParams: Promise<{ q?: string | string[]; collection?: string | string[] }> };
+
+export default async function Shop({ searchParams }: ShopProps) {
+  const filters = await searchParams;
+  const initialQuery = typeof filters.q === 'string' ? filters.q.slice(0, 120) : '';
+  const selectedCollection = typeof filters.collection === 'string' ? getCollection(filters.collection) : undefined;
+  return (
+    <>
+      <section className="page-hero"><span className="eyebrow-light">Gửi Hương · Nến bộ sưu tập</span><h1>Cửa hàng</h1><p>Một mái nhà, một mùa đi qua, một góc phố hay một ngày trở về. Chọn mùi hương gợi đúng điều bạn đang nhớ.</p></section>
+      <section className="container section">
+        <ShopCatalog key={`${initialQuery}|${selectedCollection?.slug ?? ''}`} products={products} initialQuery={initialQuery} initialCollection={selectedCollection?.slug} />
+        <aside className={styles.callout}><div><h2>Muốn làm quen với mùi trước?</h2><p>Chọn ba cây nến nhỏ, mỗi cây một mùi, trong bộ Chạm Hương.</p></div><Link href="/discovery" className="btn">Tạo bộ thử mùi <ArrowUpRight size={16} aria-hidden="true" /></Link></aside>
+      </section>
+    </>
+  );
+}

@@ -1,18 +1,70 @@
-import { NextResponse } from 'next/server';
+import { createHmac } from 'node:crypto';
 import { readSession } from '@/lib/auth';
 import { getPool } from '@/lib/mysql';
+import { canonicalItem } from '@/lib/order-items';
 
-type ItemInput={id?:unknown;name?:unknown;price?:unknown;image?:unknown;detail?:unknown;quantity?:unknown};
-export async function POST(request:Request){
-  try{
-    const body=await request.json();const name=String(body.name||'').trim();const email=String(body.email||'').trim().toLowerCase();const phone=String(body.phone||'').trim();const address=String(body.address||'').trim();const deliveryDate=String(body.deliveryDate||'');const note=String(body.note||'').trim().slice(0,300);const giftWrap=Boolean(body.giftWrap);
-    if(name.length<2||!/^\S+@\S+\.\S+$/.test(email)||phone.length<8||address.length<8)return NextResponse.json({error:'Vui lòng kiểm tra lại thông tin nhận hàng.'},{status:400});
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate)||Number.isNaN(Date.parse(`${deliveryDate}T00:00:00`)))return NextResponse.json({error:'Ngày giao hàng không hợp lệ.'},{status:400});
-    const input=Array.isArray(body.items)?body.items as ItemInput[]:[];if(!input.length||input.length>50)return NextResponse.json({error:'Giỏ hàng trống hoặc có quá nhiều dòng sản phẩm.'},{status:400});
-    const items=input.map((item)=>{const price=Number(item.price);const quantity=Number(item.quantity);if(!Number.isSafeInteger(price)||price<0||!Number.isSafeInteger(quantity)||quantity<1||quantity>99)throw new Error('INVALID_CART');return {id:String(item.id||'').slice(0,120),name:String(item.name||'Sản phẩm').slice(0,160),price,image:String(item.image||'').slice(0,1000),detail:String(item.detail||'').slice(0,1000),quantity}});
-    const total=items.reduce((sum,item)=>sum+item.price*item.quantity,0)+(giftWrap?35000:0);if(!Number.isSafeInteger(total)||total<0)return NextResponse.json({error:'Tổng đơn hàng không hợp lệ.'},{status:400});
-    const session=await readSession();const orderCode=`HQ-${Date.now()}-${Math.floor(Math.random()*900+100)}`;
-    const [result]=await getPool().execute('INSERT INTO orders (order_code,user_id,customer_name,customer_email,customer_phone,shipping_address,delivery_date,gift_wrap,note,items,total_amount,status,payment_method) VALUES (?,?,?,?,?,?,?,?,?,?,?,? ,?)',[orderCode,session?.id||null,name,email,phone,address,deliveryDate,giftWrap?1:0,note,JSON.stringify(items),total,'paid','QR demo']);
-    return NextResponse.json({ok:true,orderCode,id:Number((result as {insertId:number}).insertId),totalAmount:total});
-  }catch(error){if(error instanceof Error&&error.message==='INVALID_CART')return NextResponse.json({error:'Sản phẩm trong giỏ hàng có thông tin không hợp lệ.'},{status:400});console.error('Order API error:',error);return NextResponse.json({error:'Chưa lưu được đơn hàng. Hãy kiểm tra MySQL và database đã tạo.'},{status:500})}
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    if (!body || typeof body !== 'object') return Response.json({ error: 'Yêu cầu đặt hàng không hợp lệ.' }, { status: 400 });
+    const name = String(body.name || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
+    const phone = String(body.phone || '').trim();
+    const address = String(body.address || '').trim();
+    const deliveryDate = String(body.deliveryDate || '');
+    const note = String(body.note || '').trim().slice(0, 300);
+    const requestId = String(body.requestId || '');
+    if (name.length < 2 || name.length > 120 || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      !/^[+\d(). -]{8,40}$/.test(phone) || address.length < 8 || address.length > 500 || !/^[a-f\d-]{36}$/.test(requestId)) {
+      return Response.json({ error: 'Vui lòng kiểm tra lại thông tin nhận hàng.' }, { status: 400 });
+    }
+
+    const date = new Date(deliveryDate + 'T00:00:00+07:00');
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate) || Number.isNaN(date.getTime()) ||
+      new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(date) !== deliveryDate || deliveryDate < today) {
+      return Response.json({ error: 'Ngày nhận mong muốn không hợp lệ.' }, { status: 400 });
+    }
+    if (!Array.isArray(body.items) || !body.items.length || body.items.length > 50) {
+      return Response.json({ error: 'Giỏ hàng trống hoặc có quá nhiều sản phẩm khác nhau.' }, { status: 400 });
+    }
+
+    const items = body.items.map(canonicalItem) as ReturnType<typeof canonicalItem>[];
+    const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const session = await readSession();
+    const secret = process.env.AUTH_SECRET;
+    if (!secret || secret.length < 32) throw new Error('Missing session secret');
+    const orderCode = 'MH-' + createHmac('sha256', secret).update(email).update(':').update(requestId).digest('hex').slice(0, 28).toUpperCase();
+    const pool = getPool();
+    for (const item of items) {
+      const choice = item.selection;
+      if (choice?.kind !== 'studio' || !choice.qrId) continue;
+      const [rows] = await pool.execute('SELECT candle_name,message,shared_story,voice_id FROM memory_messages WHERE id=?', [choice.qrId]);
+      const message = (rows as { candle_name: string; message: string; shared_story: string; voice_id: string | null }[])[0];
+      if (!message || message.candle_name !== choice.name || message.message !== (choice.message || '') ||
+        message.shared_story !== (choice.shareStory ? choice.story : '') || message.voice_id !== (choice.voiceId || null)) {
+        return Response.json({ error: 'Mã QR không còn khớp với thiết kế. Vui lòng kiểm tra lại món nến trong giỏ.' }, { status: 400 });
+      }
+    }
+    try {
+      await pool.execute(
+        'INSERT INTO orders (order_code,user_id,customer_name,customer_email,customer_phone,shipping_address,delivery_date,gift_wrap,note,items,total_amount,status,payment_method) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        [orderCode, session?.id ?? null, name, email, phone, address, deliveryDate, 0, note, JSON.stringify(items), total, 'paid', 'Mô phỏng'],
+      );
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'ER_DUP_ENTRY') throw error;
+    }
+    const [rows] = await pool.execute("SELECT total_amount, DATE_FORMAT(delivery_date,'%Y-%m-%d') AS delivery_date FROM orders WHERE order_code=? LIMIT 1", [orderCode]);
+    const stored = (rows as { total_amount: number; delivery_date: string }[])[0];
+    return Response.json({ orderCode, totalAmount: Number(stored.total_amount), deliveryDate: stored.delivery_date });
+  } catch (error) {
+    if (error instanceof Error && error.message === 'OLD_CART') {
+      return Response.json({ error: 'Giỏ có sản phẩm từ bản Hương Quê cũ. Hãy chọn lại sản phẩm tương ứng trong cửa hàng Miên Hương.' }, { status: 409 });
+    }
+    if (error instanceof Error && error.message === 'INVALID_CART') {
+      return Response.json({ error: 'Có lựa chọn trong giỏ không còn hợp lệ. Hãy kiểm tra lại sản phẩm.' }, { status: 400 });
+    }
+    console.error('Order creation failed', error);
+    return Response.json({ error: 'Chưa thể lưu đơn. Mời bạn thử lại.' }, { status: 500 });
+  }
 }

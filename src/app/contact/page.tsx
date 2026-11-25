@@ -1,4 +1,31 @@
-'use client';
 import type { Metadata } from 'next';
-import { FormEvent,useState } from 'react';
-export default function Contact(){const [sent,setSent]=useState(false);function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();setSent(true);e.currentTarget.reset()}return <><section className="page-hero"><span className="eyebrow-light">CHÚNG MÌNH Ở ĐÂY</span><h1>Gửi Hương Quê đôi lời</h1><p>Cần giúp chọn mùi, hỏi về đơn hàng hay muốn cùng làm một món quà đặc biệt? Hãy nhắn cho chúng mình nhé.</p></section><section className="container section contact-grid"><div><span className="eyebrow-light">LIÊN HỆ</span><h2>Mỗi câu hỏi đều được lắng nghe.</h2><p style={{fontSize:12,color:'var(--muted)'}}>Email: xin-chao@huongque.vn</p><p style={{fontSize:12,color:'var(--muted)'}}>Giờ hỗ trợ: Thứ Hai – Thứ Bảy, 9:00–17:00</p><p style={{fontSize:12,color:'var(--muted)'}}>Xưởng gốm: Bát Tràng, Gia Lâm, Hà Nội</p></div><div>{sent&&<p className="notice">Cảm ơn bạn đã nhắn. Đây là bản demo giao diện; hãy kết nối hệ thống email để nhận tin nhắn tự động.</p>}<form className="form-stack" onSubmit={submit}><label>Họ tên<input required/></label><label>Email<input type="email" required/></label><label>Bạn muốn hỏi điều gì?<textarea required/></label><button className="btn">Gửi lời nhắn</button></form></div></section></>}
+import Link from 'next/link';
+
+export const metadata: Metadata = { title: 'Liên hệ' };
+
+export default function Contact() {
+  const contactEmail = process.env.MIEN_HUONG_CONTACT_EMAIL?.trim();
+  const email = contactEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail) ? contactEmail : undefined;
+
+  return (
+    <>
+      <header className="mh-page-hero">
+        <p className="mh-overline">HỖ TRỢ</p>
+        <h1>Liên hệ Miên Hương</h1>
+        <p>Tìm hướng dẫn chọn mùi, thiết kế nến, quét mã QR và tra cứu đơn hàng.</p>
+      </header>
+      <section className="mh-prose mh-section" aria-label="Các kênh hỗ trợ">
+        <h2>Hỗ trợ khách hàng</h2>
+        {email ? (
+          <p>Gửi câu hỏi của bạn đến <a className="mh-text-link" href={`mailto:${email}`}>{email}</a>. Nếu hỏi về đơn hàng, hãy ghi kèm mã đơn.</p>
+        ) : (
+          <p>Email hỗ trợ chính thức đang được cập nhật. Các hướng dẫn và thông tin đơn hàng có sẵn bên dưới.</p>
+        )}
+        <div className="mh-actions">
+          <Link className="mh-button" href="/faq">Xem câu hỏi thường gặp</Link>
+          <Link className="mh-text-link" href="/orders/track">Tra cứu đơn hàng</Link>
+        </div>
+      </section>
+    </>
+  );
+}

@@ -5,11 +5,29 @@ import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/500.css';
 import '@fontsource/be-vietnam-pro/600.css';
 import './globals.css';
+import './mien-huong.css';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 
-export const metadata: Metadata = { title: { default: 'Hương Quê — Nến thơm mang mùi ký ức Việt', template: '%s | Hương Quê' }, description: 'Nến thơm thủ công trong hũ gốm Bát Tràng. Tự tạo một món quà mang mùi hương và câu chuyện của riêng bạn.' };
+const description = 'Khám phá những mùi hương thân thuộc, chọn nến từ các bộ sưu tập hoặc dệt nên một cây nến mang ký ức của riêng bạn.';
+
+export const metadata: Metadata = {
+  title: { default: 'Miên Hương | Gói hồn Việt, dệt miền ký ức', template: '%s | Miên Hương' },
+  description,
+  applicationName: 'Miên Hương',
+  openGraph: { type: 'website', locale: 'vi_VN', siteName: 'Miên Hương', title: 'Miên Hương', description },
+};
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="vi"><body><SiteHeader/><main>{children}</main><SiteFooter/></body></html>;
+  const socialUrl = process.env.MIEN_HUONG_SOCIAL_URL?.trim();
+  return (
+    <html lang="vi">
+      <body>
+        <a className="mh-skip" href="#noi-dung">Chuyển đến nội dung</a>
+        <SiteHeader />
+        <main id="noi-dung">{children}</main>
+        <SiteFooter socialUrl={socialUrl?.startsWith('https://') ? socialUrl : undefined} />
+      </body>
+    </html>
+  );
 }

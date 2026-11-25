@@ -105,7 +105,7 @@ async function setupDatabase(connection) {
 async function main() {
   ensureDependencies();
   const config = readEnv();
-  console.log('Hương Quê Demo · chuẩn bị MySQL và dữ liệu mẫu…');
+  console.log('Miên Hương · chuẩn bị MySQL và dữ liệu mẫu…');
   startDockerDesktopIfNeeded();
   await waitForDocker();
   run('docker', ['compose', '--env-file', '.env.local', 'up', '-d', 'mysql']);

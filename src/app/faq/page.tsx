@@ -1,4 +1,38 @@
 import type { Metadata } from 'next';
-export const metadata:Metadata={title:'Câu hỏi thường gặp'};
-const faqs=[['Mùi hương ngoài đời có giống mô tả không?','Mỗi người cảm nhận mùi hương khác nhau. Bạn có thể chọn bộ sample nhỏ trước để trải nghiệm mùi trong không gian của mình.'],['Nến thiết kế riêng mất bao lâu?','Hũ gốm được làm và vẽ theo đơn, thời gian dự kiến là 7–10 ngày chưa kể vận chuyển. Nếu cần quà gấp, bạn có thể chọn nến làm sẵn.'],['Hũ gốm có thể dùng lại không?','Có. Sau khi nến hết, bạn có thể vệ sinh hũ và dùng làm vật đựng hoặc chọn lõi nến thay thế khi cửa hàng mở bán dòng refill.'],['Làm sao bảo đảm hũ không vỡ khi giao?','Mỗi hũ được bọc vật liệu chống sốc và đặt trong hộp vừa kích thước. Nếu sản phẩm tới nơi bị hư hại, hãy liên hệ Hương Quê kèm hình ảnh để được hỗ trợ.'],['Tôi có thể chọn giao vào ngày cụ thể không?','Có. Hãy chọn ngày mong muốn trong bước thanh toán. Với đơn thiết kế riêng, vui lòng chọn ngày cách ngày đặt ít nhất 10 ngày để xưởng có thời gian hoàn thiện.'],['QR thanh toán trên website có nhận tiền thật không?','Trong phiên bản giới thiệu này, QR thanh toán và bước xác nhận chỉ mô phỏng. Website không kết nối ngân hàng hoặc cổng thanh toán thật.']];
-export default function FAQ(){return <><section className="page-hero"><span className="eyebrow-light">GIẢI ĐÁP NHỮNG ĐIỀU BẠN QUAN TÂM</span><h1>Câu hỏi thường gặp</h1><p>Thông tin nhỏ để hành trình chọn và gửi một món quà dễ dàng hơn.</p></section><section className="container page-content" style={{maxWidth:850}}>{faqs.map(([q,a])=><details className="faq-item" key={q}><summary>{q}</summary><p>{a}</p></details>)}</section></>}
+import Link from 'next/link';
+
+export const metadata: Metadata = { title: 'Câu hỏi thường gặp' };
+
+const questions = [
+  ['Nên bắt đầu từ dòng nến nào?', 'Chọn Chạm Hương nếu bạn muốn thử ba mùi trước. Gửi Hương có các hũ nến 180g thiết kế sẵn theo chủ đề. Dệt Hương giúp bạn tạo một cây nến 180g từ câu chuyện của riêng mình.'],
+  ['Chạm Hương có phải là một cây nến ba lớp?', 'Bộ Chạm Hương gồm ba cây nến nhỏ 20g riêng biệt. Trong Dệt Hương, ba mùi được xếp thành ba lớp sáp của cùng một hũ nến.'],
+  ['Ba tầng của Dệt Hương có ý nghĩa gì?', 'Tầng trên mở đầu câu chuyện, tầng giữa nối tiếp và tầng dưới khép lại. Bạn có thể đổi thứ tự trước khi thêm vào giỏ. Độ rõ nét của quá trình chuyển mùi giữa các tầng cần được kiểm nghiệm trên sản phẩm thực tế.'],
+  ['Mã QR trên hũ nến mở nội dung gì?', 'QR của Gửi Hương dẫn đến câu chuyện của bộ sưu tập. QR của Dệt Hương mở lời nhắn hoặc bản ghi âm mà người tặng chọn chia sẻ.'],
+  ['Mở lời nhắn QR bằng điện thoại như thế nào?', 'Mở camera, hướng vào mã QR và chạm vào thông báo hiện lên. Nếu có lời nhắn bằng giọng nói, bấm phát trên trang vừa mở.'],
+  ['Cách chăm sóc nến trong hũ gốm?', 'Đặt hũ trên mặt phẳng chịu nhiệt, tránh gió lùa và vật dễ cháy. Cắt bấc khoảng 5mm trước khi đốt. Dập nến trước khi rời phòng và để hũ nguội trước khi chạm hoặc đậy nắp.'],
+  ['Tôi có mất tiền khi đặt hàng trên website?', 'Luồng thanh toán hiện dùng để trải nghiệm quá trình đặt hàng. Website không thu tiền hoặc yêu cầu thông tin thẻ.'],
+] as const;
+
+export default function FAQ() {
+  return (
+    <>
+      <header className="mh-page-hero">
+        <p className="mh-overline">HƯỚNG DẪN</p>
+        <h1>Câu hỏi thường gặp</h1>
+        <p>Từ khi chọn mùi đến lúc quét mã QR và mở lời nhắn.</p>
+      </header>
+      <section className="mh-prose mh-section mh-faq" aria-label="Giải đáp thắc mắc">
+        {questions.map(([question, answer]) => (
+          <details key={question}>
+            <summary>{question}</summary>
+            <p>{answer}</p>
+          </details>
+        ))}
+        <div className="mh-actions">
+          <Link className="mh-text-link" href="/policies">Xem chính sách</Link>
+          <Link className="mh-text-link" href="/contact">Liên hệ</Link>
+        </div>
+      </section>
+    </>
+  );
+}
