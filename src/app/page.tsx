@@ -1,4 +1,6 @@
-import Image from 'next/image';
+import { pricing } from '@/lib/pricing';
+import { formatPrice } from '@/lib/data';
+import { StoreImage as Image } from '@/components/store-image';
 import Link from 'next/link';
 import { ArrowRight, AudioLines, Layers3, ScanLine, Sparkles } from 'lucide-react';
 import { imageUrl } from '@/lib/data';
@@ -7,27 +9,30 @@ import { collections, products } from '@/lib/mien-huong';
 const productLines = [
   {
     name: 'Chạm Hương',
-    type: 'Bộ thử mùi',
+    type: 'Bộ thử mùi · 3 × 20 g',
+    price: pricing.discovery,
     body: 'Chọn ba mùi muốn thử. Mỗi mùi nằm trong một cây nến nhỏ 20g để bạn khám phá theo nhịp của mình.',
-    href: '/discovery',
+    href: '/cham-huong',
     action: 'Chọn ba mùi',
     image: 'photo-1602523961358-f9f03dd557db',
     alt: 'Các ngọn nến nhỏ trong ánh sáng ấm',
   },
   {
     name: 'Gửi Hương',
-    type: 'Nến bộ sưu tập',
+    type: 'Nến bộ sưu tập · 180 g',
+    price: pricing.signature,
     body: 'Từ căn bếp nhà bà đến một góc phố ngày thu, mỗi hũ nến 180g gửi lại một câu chuyện Việt.',
-    href: '/shop',
+    href: '/collections',
     action: 'Xem nến bộ sưu tập',
     image: 'photo-1603006905003-be475563bc59',
     alt: 'Hũ nến đang cháy trong không gian ấm',
   },
   {
     name: 'Dệt Hương',
-    type: 'Nến cá nhân hóa',
-    body: 'Chọn ba tầng sáp, màu men và họa tiết. Dành một chỗ trên hũ cho lời nhắn của riêng bạn.',
-    href: '/customize',
+    type: 'Nến cá nhân hóa · 180 g',
+    price: pricing.studio,
+    body: 'Chọn một mùi hoặc ba tầng sáp, màu men và họa tiết. Dành một chỗ trên hũ cho lời nhắn của riêng bạn.',
+    href: '/studio',
     action: 'Tạo nến của bạn',
     image: 'photo-1578749556568-bc2c40e68b61',
     alt: 'Bề mặt men trên các món đồ gốm',
@@ -51,11 +56,11 @@ export default function Home() {
       <section className="mh-hero" aria-labelledby="mh-home-heading">
         <div className="mh-hero-copy">
           <p className="mh-overline">NẾN THƠM &amp; KÝ ỨC VIỆT</p>
-          <h1 id="mh-home-heading">Mỗi ký ức đều có một <em>mùi hương.</em></h1>
-          <p>Khám phá những mùi hương thân thuộc hoặc tạo nên một cây nến mang câu chuyện của riêng bạn.</p>
+          <h1 id="mh-home-heading">Gói ký ức Việt trong từng <em>hương thơm.</em></h1>
+          <p>Nến lấy cảm hứng từ ký ức Việt, với mùi hương thân thuộc và dấu ấn do bạn chọn.</p>
           <div className="mh-actions">
             <Link className="mh-button" href="/collections">Khám phá bộ sưu tập <ArrowRight size={17} aria-hidden="true" /></Link>
-            <Link className="mh-text-link" href="/customize">Tạo mùi hương của bạn</Link>
+            <Link className="mh-text-link" href="/studio">Dệt hương của bạn</Link>
           </div>
         </div>
         <div className="mh-hero-image">
@@ -82,13 +87,18 @@ export default function Home() {
               </div>
               <p className="mh-overline">{line.type}</p>
               <h3>{line.name}</h3>
-              <p>{line.body}</p>
+              <p>{line.body}</p><p><strong>{line.name==='Dệt Hương'?'Từ ':''}{formatPrice(line.price)}</strong></p>
               <Link className="mh-text-link" href={line.href}>{line.action} <ArrowRight size={14} aria-hidden="true" /></Link>
             </article>
           ))}
         </div>
       </section>
 
+      <section className="mh-shell mh-section"><h2>Chọn theo nhu cầu</h2><div className="v2-home-filters">
+      <Link className="btn btn-outline" href="/scent-finder">Tìm mùi phù hợp</Link>
+      <Link className="btn btn-outline" href="/collections?occasion=gift">Tặng quà</Link>
+      <Link className="btn btn-outline" href="/collections?occasion=self">Dùng cho mình</Link>
+      </div></section>
       <section className="mh-collections-band" aria-labelledby="mh-collections-heading">
         <div className="mh-shell mh-section">
           <header className="mh-section-heading mh-section-heading-row">
@@ -114,8 +124,8 @@ export default function Home() {
           <div>
             <p className="mh-overline">DỆT HƯƠNG</p>
             <h2 id="mh-studio-heading">Biến ký ức thành<br />một cây nến.</h2>
-            <p>Một cây nến 180g với ba lớp sáp theo trình tự câu chuyện của bạn.</p>
-            <Link className="mh-button mh-button-light" href="/customize">Bước vào xưởng Dệt Hương <ArrowRight size={17} aria-hidden="true" /></Link>
+            <p>Một cây nến 180 g với một mùi hoặc ba tầng sáp theo trình tự bạn muốn.</p>
+            <Link className="mh-button mh-button-light" href="/studio">Bước vào xưởng Dệt Hương <ArrowRight size={17} aria-hidden="true" /></Link>
           </div>
           <ol className="mh-studio-steps">
             {studioSteps.map(({ Icon, title, description }) => (
@@ -134,7 +144,7 @@ export default function Home() {
             <h2 id="mh-stories-heading">Chuyện của hương</h2>
             <p className="mh-qr-note"><ScanLine size={19} aria-hidden="true" /> Quét mã QR trên nến bộ sưu tập để đọc câu chuyện của từng mùi.</p>
           </div>
-          <Link className="mh-text-link" href="/scents">Đọc các câu chuyện <ArrowRight size={14} aria-hidden="true" /></Link>
+          <Link className="mh-text-link" href="/stories">Đọc các câu chuyện <ArrowRight size={14} aria-hidden="true" /></Link>
         </header>
         <div className="mh-story-list">
           {featuredStories.map((product) => (
@@ -157,6 +167,7 @@ export default function Home() {
           <Link className="mh-text-link" href="/about">Tìm hiểu Miên Hương <ArrowRight size={14} aria-hidden="true" /></Link>
         </div>
       </section>
+      <section className="mh-shell mh-section"><h2>Câu hỏi thường gặp</h2><p>Cách thử mùi, chăm sóc nến và gửi quà cùng Miên Hương.</p><Link className="text-link" href="/faq">Xem hướng dẫn</Link></section>
     </>
   );
 }

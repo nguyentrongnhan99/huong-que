@@ -19,7 +19,7 @@ export default function Craft() {
         <h2>Hộp quà</h2>
         <p>Mỗi bộ sưu tập có hộp giấy màu và họa tiết riêng. Những thiết kế quà tặng lấy cảm hứng từ mái nhà truyền thống, cửa chớp, tranh phong cảnh nhiều lớp và hộp bát giác. Bạn có thể xem các mẫu hộp áp dụng trên trang từng sản phẩm.</p>
         <div className="mh-actions">
-          <Link className="mh-button" href="/customize">Chọn men và họa tiết</Link>
+          <Link className="mh-button" href="/studio">Chọn men và họa tiết</Link>
           <Link className="mh-text-link" href="/collections">Khám phá bộ sưu tập</Link>
         </div>
       </section>

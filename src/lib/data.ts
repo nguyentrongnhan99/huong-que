@@ -23,4 +23,4 @@ export const scents: ScentStory[] = [
 ];
 
 export const formatPrice = (value: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value);
-export const imageUrl = (id: string, width = 1000) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=85`;
+export const imageUrl = (id: string, width = 1000) => `https://images.unsplash.com/${id}?fm=webp&fit=crop&w=${width}&q=85`;

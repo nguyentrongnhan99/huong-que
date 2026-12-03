@@ -25,11 +25,11 @@ export default async function Account() {
   }
   return (
     <>
-      <section className="page-hero"><h1>{user ? 'Chào ' + user.name : 'Tài khoản của bạn'}</h1><p>Xem lại đơn hàng và những mùi hương bạn đã lưu.</p></section>
+      <section className="page-hero"><h1>{user ? 'Chào ' + user.name : 'Tài khoản của bạn'}</h1><p>Xem lịch sử đặt hàng và mở thiết kế đã lưu trên thiết bị.</p></section>
       <section className="container section commerce-narrow">
         <div className="commerce-panel">
           {!user && <div className="commerce-actions"><Link href="/auth/login" className="btn">Đăng nhập</Link><Link href="/auth/register" className="text-link">Tạo tài khoản</Link></div>}
-          <div className="commerce-actions"><Link href="/wishlist" className="text-link">Mùi hương đã lưu</Link><Link href="/orders/track" className="text-link">Tra cứu bằng mã đơn</Link><Link href="/customize" className="text-link">Mở thiết kế đã lưu</Link>{user?.isAdmin && <Link href="/admin" className="text-link">Quản trị</Link>}{user && <AccountLogout />}</div>
+          <div className="commerce-actions"><Link href="/orders/track" className="text-link">Tra cứu bằng mã đơn</Link><Link href="/studio" className="text-link">Mở thiết kế đã lưu</Link>{user?.isAdmin && <Link href="/admin" className="text-link">Quản trị</Link>}{user && <AccountLogout />}</div>
           {user && <div><h2>Đơn hàng gần đây</h2>{loadFailed ? <p>Chưa tải được lịch sử đơn.</p> : !orders.length ? <p>Bạn chưa đặt đơn nào bằng tài khoản này.</p> : orders.map(order => <div className="summary-line" key={order.order_code}><Link className="text-link" href={'/orders/track?code=' + order.order_code}>{order.order_code}</Link><span>{orderStatus[order.status] || order.status}</span><strong>{formatPrice(Number(order.total_amount))}</strong></div>)}</div>}
         </div>
       </section>

@@ -1,1 +1,2 @@
-export const discoveryPrice = 119000;
+import { pricing } from './pricing';
+export const discoveryPrice = pricing.discovery;

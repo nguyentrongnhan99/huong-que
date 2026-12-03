@@ -1,18 +1,20 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
-import Image from 'next/image';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { StoreImage as Image } from '@/components/store-image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowUpRight, Minus, Plus, QrCode, ShoppingBag } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { addToCart } from '@/lib/cart';
+import { addToCart, type CartItem } from '@/lib/cart';
+import { useCart } from '@/lib/use-cart';
+import { demoEvent } from '@/lib/demo-events';
+import { intensityLabels, scentProfile } from '@/lib/scent-profile';
 import { formatPrice } from '@/lib/data';
 import { getCollection, products, type SignatureProduct } from '@/lib/mien-huong';
 import { getPackaging, packagingOptions } from '@/lib/packaging';
 import { CatalogBreadcrumb } from './collection-card';
 import { ProductCard } from './product-card';
-import { WishlistButton } from './wishlist';
 import { ProductReviews } from './product-reviews';
 import styles from './catalog.module.css';
 
@@ -23,16 +25,19 @@ const getServerOrigin = () => process.env.NEXT_PUBLIC_SITE_URL || 'https://huong
 const getClientOrigin = () => window.location.origin;
 const subscribe = () => () => {};
 
-const specifications = [
-  ['Sáp', 'Sáp đậu nành · 180 g'], ['Hũ', 'Gốm tráng men chịu nhiệt'], ['Bấc', 'Cotton'],
-  ['Lòng hũ dự kiến', 'Đường kính 7–8 cm · cao khoảng 10 cm'], ['Dung tích dự kiến', '260–270 ml'],
-  ['Thời gian cháy ước tính', '35–40 giờ'], ['Không gian lan tỏa dự kiến', '15–20 m²'],
-  ['Lưu hương sau khi tắt dự kiến', '3–4 giờ'],
-];
+export function ProductDetail({ product, editId }: { product: SignatureProduct; editId?: string }) {
+  const cart = useCart();
+  if (editId && !cart) return <p className="container section">Đang mở sản phẩm trong giỏ…</p>;
+  const item = cart?.find(item => item.id === editId && item.selection?.kind === 'signature' && item.selection.slug === product.slug);
+  if (editId && !item) return <p className="container section">Không tìm thấy sản phẩm trong giỏ. <Link href="/cart">Về giỏ</Link></p>;
+  return <ProductPurchase key={editId ?? product.slug} product={product} item={item}/>;
+}
 
-export function ProductDetail({ product }: { product: SignatureProduct }) {
-  const [quantity, setQuantity] = useState(1);
-  const [packaging, setPackaging] = useState('standard');
+function ProductPurchase({product,item}:{product:SignatureProduct;item?:CartItem}) {
+  const original = item?.selection?.kind==='signature'?item.selection:undefined;
+  const [quantity, setQuantity] = useState(item?.quantity ?? 1);
+  const [packaging, setPackaging] = useState(original?.packaging ?? 'standard');
+  const [message,setMessage] = useState(original?.message??'');
   const [gallery, setGallery] = useState<(typeof galleryTabs)[number]>('vessel');
   const [status, setStatus] = useState('');
   const router = useRouter();
@@ -42,23 +47,33 @@ export function ProductDetail({ product }: { product: SignatureProduct }) {
   const currentImage = product.images.find(image => image.kind === gallery);
   const activePackaging = getPackaging(packaging) ?? packagingOptions[0];
   const unitPrice = product.price + activePackaging.price;
+  const profile = scentProfile(product.slug);
+
+  useEffect(()=>{demoEvent('view_product');},[product.slug]);
 
   function purchase(goToCheckout: boolean) {
-    addToCart({
-      id: `signature-${product.slug}-${packaging}`,
-      name: product.name,
-      price: unitPrice,
-      image: product.image,
-      detail: `${product.weight} g · ${activePackaging.name}`,
-      selection: { kind: 'signature', slug: product.slug, packaging },
-    }, quantity);
+    try {
+      addToCart({
+        id: message.trim() ? 'signature-'+crypto.randomUUID() : `signature-${product.slug}-${packaging}`,
+        name: product.name,
+        price: unitPrice,
+        image: product.image,
+        detail: `${product.weight} g · ${activePackaging.name}`,
+        selection: { kind: 'signature', slug: product.slug, packaging, message:message.trim()||undefined },
+      }, quantity,item?.id);
+    } catch {
+      setStatus('Chưa lưu được thay đổi. Vui lòng kiểm tra lại giỏ hàng.');
+      return;
+    }
+    demoEvent('cart_add');
+    if(item){router.push('/cart');return;}
     if (goToCheckout) router.push('/checkout');
-    else setStatus(`Đã thêm ${quantity} sản phẩm vào giỏ.`);
+    else { setStatus(`Đã thêm ${quantity} sản phẩm vào giỏ.`);window.dispatchEvent(new Event('mien-huong-open-cart')); }
   }
 
   return (
     <div className="container">
-      <CatalogBreadcrumb><Link href="/shop">Cửa hàng</Link>{collection && <Link href={`/collections/${collection.slug}`}>{collection.name}</Link>}<span aria-current="page">{product.name}</span></CatalogBreadcrumb>
+      <CatalogBreadcrumb><Link href="/collections">Cửa hàng</Link>{collection && <Link href={`/collections/${collection.slug}`}>{collection.name}</Link>}<span aria-current="page">{product.name}</span></CatalogBreadcrumb>
       <section className={styles.detailTop}>
         <div className={styles.gallery}>
           <figure className={styles.galleryFigure}>
@@ -75,13 +90,15 @@ export function ProductDetail({ product }: { product: SignatureProduct }) {
           {collection && <Link className={styles.kicker} href={`/collections/${collection.slug}`}>{collection.name} · Gửi Hương</Link>}
           <h1>{product.name}</h1>
           <p className={styles.storyIntro}>{product.description}</p>
-          <div className={styles.detailPrice}><strong>{formatPrice(unitPrice)}</strong><span>{product.weight} g · Giá giới thiệu</span></div>
+          <div className={styles.detailPrice}><strong>{formatPrice(unitPrice)}</strong><span>{product.weight} g · Sáp trắng · Giá mô phỏng</span></div>
+          <p>{profile.family} · Độ đậm {intensityLabels[profile.intensity].toLowerCase()} <small>(định hướng mùi)</small></p>
+          <p>{product.notes.join(' → ')}</p><p>Men {product.jarColor.toLocaleLowerCase('vi')}, họa tiết {product.jarPattern.toLocaleLowerCase('vi')}.</p>
           <fieldset className={styles.packageOptions}>
             <legend>Chọn bao bì</legend>
             {product.packaging.map(id => {
               const option = getPackaging(id);
               if (!option) return null;
-              return <label key={id}><input type="radio" name="packaging" checked={packaging === id} onChange={() => { setPackaging(id); setGallery('packaging'); setStatus(''); }} /><span>{option.name}<small>{option.description}</small></span><span>{option.price ? `+${formatPrice(option.price)}` : 'Đã bao gồm'}</span></label>;
+              return <label key={id}><input type="radio" name="packaging" checked={packaging === id} onChange={() => { setPackaging(id); setGallery('packaging'); setStatus(''); }} /><span>{option.name}<small>{option.description}</small></span><span>{option.price ? `+${formatPrice(option.price)} · mô phỏng` : 'Đã bao gồm'}</span></label>;
             })}
           </fieldset>
           <div className={styles.purchaseControls}>
@@ -90,11 +107,11 @@ export function ProductDetail({ product }: { product: SignatureProduct }) {
             </div>
             {quantity > 1 && <span>Tạm tính <strong>{formatPrice(unitPrice * quantity)}</strong></span>}
           </div>
-          <WishlistButton slug={product.slug} />
-          <div className={styles.actions}><button type="button" className="btn" onClick={() => purchase(false)} disabled={!product.available}><ShoppingBag size={17} aria-hidden="true" /> Thêm vào giỏ</button><button type="button" className="btn btn-outline" onClick={() => purchase(true)} disabled={!product.available}>Mua ngay <ArrowUpRight size={17} aria-hidden="true" /></button></div>
+          <label className="form-stack">Lời nhắn trên thiệp (tùy chọn)<textarea maxLength={200} value={message} onChange={event=>setMessage(event.target.value)}/></label>
+          <div className={styles.actions+' v2-pdp-actions'}><button type="button" className="btn" onClick={() => purchase(false)} disabled={!product.available}><ShoppingBag size={17} aria-hidden="true" /> {item?'Cập nhật giỏ':'Thêm vào giỏ'}</button>{!item&&<button type="button" className="btn btn-outline" onClick={() => purchase(true)} disabled={!product.available}>Mua ngay <ArrowUpRight size={17} aria-hidden="true" /></button>}</div>
           {!product.available && <p>Hiện chưa có sẵn.</p>}
           {status && <p className={styles.added} role="status">{status} <Link className="text-link" href="/cart">Xem giỏ hàng</Link></p>}
-          {product.mini && <p className={styles.miniLink}>Muốn thử trước? <Link className="text-link" href={`/discovery?scents=${product.slug}`}>Chọn mùi này trong bộ Chạm Hương</Link>.</p>}
+          <p className={styles.miniLink}><Link className="text-link" href={`/cham-huong?scent=${encodeURIComponent(product.slug)}`}>Thử mùi này</Link> · <Link className="text-link" href={`/studio?scent=${encodeURIComponent(product.slug)}`}>Dệt từ mùi này</Link></p>
         </div>
       </section>
       <section className={styles.notesSection} aria-labelledby="notes-heading">
@@ -106,7 +123,7 @@ export function ProductDetail({ product }: { product: SignatureProduct }) {
         <div className={styles.qrPanel}><span className={styles.kicker}><QrCode size={17} aria-hidden="true" /> QR câu chuyện Miên Hương</span><QRCodeSVG value={new URL(product.storyUrl, origin).href} size={140} marginSize={4} title={`Mã QR câu chuyện ${product.name}`} /><Link className={`text-link ${styles.arrowLink}`} href={product.storyUrl}>Đọc câu chuyện <ArrowUpRight size={15} aria-hidden="true" /></Link></div>
       </section>
       <section className={styles.specs}>
-        <div><h2>Hũ gốm và quy cách</h2><p>Hũ dáng trụ thành thẳng, nắp gốm phẳng và bề mặt men bóng. Mẫu này dùng men {product.jarColor.toLocaleLowerCase('vi')} với họa tiết {product.jarPattern.toLocaleLowerCase('vi')}.</p><dl>{specifications.map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl><p className={styles.footnote}>Các thông số ước tính có thể thay đổi sau khi thử nghiệm sản phẩm.</p></div>
+        <div><h2>Hũ gốm và quy cách</h2><p>Hũ dáng trụ thành thẳng, nắp gốm phẳng, sáp trắng 180 g.</p><h3>Dịp phù hợp</h3><p>{profile.gift?'Gợi ý làm quà hoặc dùng cho mình.':'Gợi ý dùng cho mình.'} Mùi gợi cảm giác {profile.mood.toLowerCase()}.</p><Link href="/policies" className="text-link">Giao hàng và chính sách</Link></div>
         <div><h2>Sử dụng và bảo quản</h2><ul><li>Cắt bấc còn khoảng 6 mm trước mỗi lần thắp.</li><li>Đặt hũ trên mặt phẳng chịu nhiệt, tránh gió lùa và vật dễ bắt lửa.</li><li>Quan sát nến trong suốt thời gian thắp. Để xa trẻ em và thú cưng.</li><li>Chờ hũ nguội rồi mới di chuyển hoặc đậy nắp. Bảo quản ở nơi khô, mát, tránh nắng trực tiếp.</li></ul></div>
       </section>
       <ProductReviews slug={product.slug} />

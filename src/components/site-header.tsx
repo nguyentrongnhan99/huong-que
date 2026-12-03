@@ -8,11 +8,10 @@ import { getCart } from '@/lib/cart';
 import { MienWordmark } from './mien-wordmark';
 
 const routes = [
-  ['Cửa hàng', '/shop'],
-  ['Bộ sưu tập', '/collections'],
-  ['Chạm Hương', '/discovery'],
-  ['Dệt Hương', '/customize'],
-  ['Chuyện của hương', '/scents'],
+    ['Bộ sưu tập', '/collections'],
+  ['Chạm Hương', '/cham-huong'],
+  ['Dệt Hương', '/studio'],
+  ['Chuyện của hương', '/stories'],
   ['Về Miên Hương', '/about'],
 ] as const;
 
@@ -63,7 +62,7 @@ export function SiteHeader() {
             {navLinks}
           </nav>
           <div className="mh-tools">
-            <Link className="mh-icon-action" href="/shop#tim-kiem" aria-label="Tìm kiếm sản phẩm" title="Tìm kiếm" onClick={() => setOpen(false)}>
+            <Link className="mh-icon-action" href="/collections#tim-kiem" aria-label="Tìm kiếm sản phẩm" title="Tìm kiếm" onClick={() => setOpen(false)}>
               <Search size={20} />
             </Link>
             <Link className="mh-icon-action mh-account-action" href="/account" aria-label="Tài khoản" title="Tài khoản" onClick={() => setOpen(false)}>

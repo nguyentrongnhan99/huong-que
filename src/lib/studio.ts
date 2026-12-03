@@ -1,4 +1,7 @@
 import { getPackaging } from './packaging';
+import { pricing } from './pricing';
+import { normalizeScentText } from './scent-profile';
+import { products } from './mien-huong';
 
 export const studioScents = [
   { id: 'bo-ket', name: 'Bồ kết nướng', color: '#c8a07d', description: 'Ấm và thoảng khói, gợi nồi nước gội đầu của bà.', keywords: ['bồ kết', 'mái tóc', 'gội đầu', 'nhà bà'] },
@@ -13,16 +16,23 @@ export const studioScents = [
   { id: 'vai-phoi-nang', name: 'Vải phơi nắng', color: '#dfc490', description: 'Hương sạch dịu của tấm chăn vừa hong ngoài hiên.', keywords: ['nắng', 'vải sạch', 'chăn', 'phơi'] },
   { id: 'ca-phe', name: 'Cà phê rang', color: '#ac826c', description: 'Hương rang đậm, gợi quán quen nơi góc phố.', keywords: ['cà phê', 'quán', 'góc phố', 'vỉa hè'] },
   { id: 'cam-que', name: 'Cam và quế', color: '#daa674', description: 'Vỏ cam sáng, quế ngọt ấm như chiều cuối năm.', keywords: ['cam', 'quế', 'gừng', 'mùa đông', 'tết'] },
+  { id: 'go-thong', name: 'Gỗ thông', color: '#ad896d', description: 'Hương gỗ ấm gợi căn nhà ngày lạnh.', keywords: ['gỗ thông','đông','bếp lửa'] },
+  { id: 'ly-cuc', name: 'Hoa ly và hoa cúc', color: '#e3c899', description: 'Gánh hoa còn ướt sương trong ngõ nhỏ.', keywords: ['hoa ly','hoa cúc','gánh hoa'] },
+  { id: 'hoa-dao', name: 'Hoa đào', color: '#dca6b2', description: 'Hương hoa phảng phất với sắc ngọt thanh.', keywords: ['đào','tết','mùa xuân'] },
+  { id: 'hoa-mai', name: 'Hoa mai', color: '#e7cb82', description: 'Hương hoa sáng và ấm gợi nắng đầu năm.', keywords: ['hoa mai','đầu năm','tết'] },
+  { id: 'cuc-lay-on', name: 'Cúc vàng và lay ơn', color: '#d3b977', description: 'Hương hoa cùng lá xanh của chợ Tết.', keywords: ['cúc vàng','lay ơn','chợ tết'] },
+  { id: 'tram-que', name: 'Trầm và quế', color: '#aa826e', description: 'Hương trầm sâu với chút quế ấm.', keywords: ['trầm','quế','giao thừa'] },
+  { id: 'tra-sen', name: 'Trà sen', color: '#c0bc9b', description: 'Hương trà ướp sen dịu và trong.', keywords: ['trà sen','mùng một','chén trà'] },
 ] as const;
 
 export const studioGlazes = [
   { id: 'ivory', name: 'Trắng ngà', color: '#dfd4bd', ink: '#46584b' },
   { id: 'straw', name: 'Vàng rơm nhạt', color: '#cfb57e', ink: '#594833' },
   { id: 'eel', name: 'Nâu da lươn', color: '#78513e', ink: '#f0d3a1' },
-  { id: 'betel', name: 'Nâu đỏ trầu', color: '#8a4c3c', ink: '#efd5aa' },
+  { id: 'betel', name: 'Nâu đỏ trầu', color: '#7A2E1E', ink: '#efd5aa' },
   { id: 'moss', name: 'Xanh rêu', color: '#586647', ink: '#ebd3a5' },
-  { id: 'celadon', name: 'Xanh men ngọc', color: '#95ae99', ink: '#314d47' },
-  { id: 'cobalt', name: 'Trắng ngà vẽ lam', color: '#e4dfcd', ink: '#304a74' },
+  { id: 'celadon', name: 'Xanh men ngọc', color: '#A9BFA0', ink: '#314d47' },
+  { id: 'cobalt', name: 'Lam cổ trên men ngà', color: '#e4dfcd', ink: '#1F3A6E' },
 ] as const;
 
 export const studioPatterns = [
@@ -39,50 +49,89 @@ export const studioPatterns = [
   { id: 'milkflower', name: 'Hoa sữa' },
 ] as const;
 
-export const studioBasePrice = 389_000;
-export const studioLayers = [
-  { name: 'Tầng trên', role: 'Mở đầu câu chuyện' },
-  { name: 'Tầng giữa', role: 'Phần tiếp nối' },
-  { name: 'Tầng dưới', role: 'Phần kết thúc' },
-] as const;
+export const studioBasePrice = pricing.studio;
+export const studioLayers = ['Tầng trên', 'Tầng giữa', 'Tầng dưới'] as const;
+export const waxColors = [
+  ['white','Trắng sứ','#FAF8F2'], ['ivory','Kem ngà','#EDE1C8'], ['rice','Vàng lúa','#E7CB82'],
+  ['lotus','Hồng sen','#DCA6B2'], ['brick','Đỏ gạch','#BD7866'], ['wood','Nâu trầm','#A48670'],
+  ['com','Xanh cốm','#BBCB95'], ['moss','Xanh rêu','#879779'], ['jade','Xanh ngọc','#A9C9BA'],
+  ['blue','Lam nhạt','#A4B8D0'], ['violet','Tím chiều','#B8A6C6'], ['ash','Xám khói','#B9B7B0'],
+].map(([id, name, hex]) => ({id, name, hex}));
 
-// Combinations validated by the product team can be restricted here without changing the Studio or checkout.
-const excludedPairs: readonly (readonly [string, string])[] = [];
+export const getWaxColor = (id: string) => waxColors.find(color => color.id === id);
+export const getStudioScent = (id: string) => studioScents.find(scent => scent.id === id);
+export type WaxLayer = { scentId: string; waxColorId: string };
 
-export function getStudioScent(id: string) {
-  return studioScents.find(scent => scent.id === id);
+const skuToScent: Record<string,string> = {
+  'huong-toc-nguoi-thuong':'bo-ket', 'tram-thom-nep-nha':'tram-huong',
+  'tra-man':'tra-xanh', 'vet-nang-hien-nha':'vai-phoi-nang', 'loc-xuan':'hoa-buoi',
+  'ha-sang':'hoa-sen', 'thu-chom':'com-non', 'dong-ve':'go-thong',
+  'ganh-hoa-qua-ngo':'ly-cuc', 'huong-goc-pho':'ca-phe', 'hoa-sua-goi-thu':'hoa-sua',
+  'dao-hong-don-xuan':'hoa-dao', 'mai-ve-truoc-ngo':'hoa-mai', 'cho-hoa-ngay-tet':'cuc-lay-on',
+  'phut-giao-thoi':'tram-que', 'som-mung-mot':'tra-sen',
+};
+export function toStudioScent(value: string) {
+  return getStudioScent(value)?.id ?? (Object.hasOwn(skuToScent, value) ? skuToScent[value] : undefined);
+}
+export function toSampleSlug(id: string) {
+  return products.find(product => product.mini && product.available && toStudioScent(product.slug) === id)?.slug;
 }
 
-export function isStudioRecipe(scentIds: readonly string[]) {
-  return scentIds.length === 3
-    && new Set(scentIds).size === 3
-    && scentIds.every(id => getStudioScent(id))
-    && !excludedPairs.some(pair => pair.every(id => scentIds.includes(id)));
+export const recipes = [
+  { id:'nha-ba', orderedScentIds:['bo-ket','hoa-buoi','go-cu'], rationale:'Bồ kết và hoa bưởi gợi nồi nước gội đầu, gỗ khép lại bằng hơi ấm của nếp nhà.', allowedOrder:'any', mood:'Ấm cúng', family:'Gỗ và khói' },
+  { id:'nha-ba-thanh', orderedScentIds:['bo-ket','hoa-buoi','tra-xanh'], rationale:'Lá trà đem lại nét chát dịu sau bồ kết và hoa bưởi.', allowedOrder:'any', mood:'Tập trung', family:'Trà và cây cỏ' },
+  { id:'ho-sen', orderedScentIds:['hoa-sen','tra-xanh','hoa-nhai'], rationale:'Sen dịu, trà thanh và nhài gợi khoảng vườn sau mưa.', allowedOrder:'any', mood:'Thư giãn', family:'Hoa' },
+  { id:'vuon-nha', orderedScentIds:['hoa-buoi','hoa-nhai','vai-phoi-nang'], rationale:'Hoa trắng và vải sạch gợi hiên nhà ngày có nắng.', allowedOrder:'any', mood:'Tươi mới', family:'Tươi mát' },
+  { id:'thu-ha-noi', orderedScentIds:['hoa-sua','com-non','go-cu'], rationale:'Hoa sữa mở đầu, theo sau là cốm non và nền gỗ ấm.', allowedOrder:'any', mood:'Thư giãn', family:'Trà và cây cỏ' },
+  { id:'cuoi-nam', orderedScentIds:['cam-que','tram-huong','go-cu'], rationale:'Cam quế mở sáng rồi lắng xuống cùng trầm và gỗ.', allowedOrder:'fixed', mood:'Ấm cúng', family:'Gỗ và khói' },
+  { id:'goc-pho', orderedScentIds:['cam-que','ca-phe','go-cu'], rationale:'Cam quế, cà phê rang và gỗ gợi một góc phố đầu ngày.', allowedOrder:'any', mood:'Tập trung', family:'Ấm ngọt' },
+  { id:'hong-va-com', orderedScentIds:['hoa-sen','com-non','tra-xanh'], rationale:'Sen, cốm non và trà thanh gợi một buổi sáng yên.', allowedOrder:'any', mood:'Thư giãn', family:'Trà và cây cỏ' },
+  { id:'tet-hoa', orderedScentIds:['hoa-dao','hoa-mai','cuc-lay-on'], rationale:'Ba sắc hoa mỗi nhà thường mang về khi Tết đến.', allowedOrder:'any', mood:'Tươi mới', family:'Hoa' },
+  { id:'tet-tra', orderedScentIds:['tra-sen','hoa-buoi','ly-cuc'], rationale:'Hương trà và hoa gợi những buổi tiếp khách đầu năm.', allowedOrder:'any', mood:'Thư giãn', family:'Hoa' },
+  { id:'bep-dong', orderedScentIds:['go-thong','tram-que','cam-que'], rationale:'Hơi gỗ ấm, trầm và vỏ cam gợi buổi chiều quây quần.', allowedOrder:'any', mood:'Ấm cúng', family:'Gỗ và khói' },
+].map(recipe => ({ ...recipe, status: 'demo' as const, version: 2 }));
+
+export function recipeMatches(recipe: typeof recipes[number], ids: readonly string[]) {
+  return recipe.allowedOrder === 'any'
+    ? ids.length === 3 && new Set(ids).size === 3 && ids.every(id => recipe.orderedScentIds.includes(id))
+    : recipe.orderedScentIds.every((id, index) => id === ids[index]);
+}
+
+export function isStudioRecipe(ids: readonly string[]) {
+  return ids.length === 1 ? !!getStudioScent(ids[0]) : ids.length === 3 && recipes.some(recipe => recipeMatches(recipe, ids));
+}
+
+export function canReplaceLayer(layers: WaxLayer[], index: number, scentId: string) {
+  const ids = layers.map((layer, i) => i === index ? scentId : layer.scentId);
+  return isStudioRecipe(ids);
+}
+
+export function studioSuggestions(input: { story?: string; family?: string; mood?: string; avoid?: string; anchor?: string }) {
+  const story = normalizeScentText(input.story ?? '');
+  const wordsToAvoid = normalizeScentText(input.avoid ?? '').split(',').map(value => value.trim()).filter(Boolean);
+  return recipes
+    .filter(recipe => !input.anchor || recipe.orderedScentIds.includes(input.anchor))
+    .filter(recipe => !recipe.orderedScentIds.some(id => {
+      const scent = getStudioScent(id);
+      return wordsToAvoid.some(word => normalizeScentText([scent?.name, ...scent?.keywords ?? []].join(' ')).includes(word));
+    }))
+    .map(recipe => {
+      const words = recipe.orderedScentIds.flatMap(id => Array.from(getStudioScent(id)?.keywords ?? []));
+      const score = words.filter(word => story.includes(normalizeScentText(word))).length * 3 + Number(recipe.family === input.family) * 2 + Number(recipe.mood === input.mood);
+      return { recipe, score };
+    }).sort((a,b) => b.score-a.score).slice(0,3).map(entry => entry.recipe);
+}
+
+const motifGlazes: Record<string, readonly string[]> = {
+  lotus:['ivory','celadon','cobalt'], pomelo:['ivory','straw'], bicycle:['ivory','cobalt'],
+  chrysanthemum:['straw','betel'], tea:['ivory','eel','celadon'], rice:['straw','moss'],
+  strawstack:['straw','eel'], kite:['ivory','betel'], swallow:['ivory','cobalt'], milkflower:['ivory','moss'],
+};
+
+export function isStudioMotif(glaze: string, pattern: string) {
+  return studioGlazes.some(item => item.id === glaze) && (pattern === 'plain' || !!motifGlazes[pattern]?.includes(glaze));
 }
 
 export function getStudioPrice(_patternId: string, packagingId: string) {
   return studioBasePrice + (getPackaging(packagingId)?.price ?? 0);
-}
-
-function normalizeStory(value: string) {
-  return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd')
-    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-}
-
-export function recommendStudioScents(story: string) {
-  const normalized = ` ${normalizeStory(story.toLowerCase())} `;
-  const ranked = studioScents.map(scent => ({
-    scent,
-    matches: scent.keywords.filter(keyword => normalized.includes(` ${normalizeStory(keyword)} `)),
-  })).sort((a, b) => b.matches.length - a.matches.length);
-
-  for (let first = 0; first < ranked.length - 2; first++) {
-    for (let second = first + 1; second < ranked.length - 1; second++) {
-      for (let third = second + 1; third < ranked.length; third++) {
-        const recommendation = [ranked[first], ranked[second], ranked[third]];
-        if (isStudioRecipe(recommendation.map(({ scent }) => scent.id))) return recommendation;
-      }
-    }
-  }
-  return [];
 }

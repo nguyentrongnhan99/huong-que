@@ -6,6 +6,8 @@ import '@fontsource/be-vietnam-pro/500.css';
 import '@fontsource/be-vietnam-pro/600.css';
 import './globals.css';
 import './mien-huong.css';
+import './mien-huong-v2.css';
+import {CartDrawer} from '@/components/cart-drawer';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 
@@ -25,6 +27,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <a className="mh-skip" href="#noi-dung">Chuyển đến nội dung</a>
         <SiteHeader />
+        <CartDrawer />
         <main id="noi-dung">{children}</main>
         <SiteFooter socialUrl={socialUrl?.startsWith('https://') ? socialUrl : undefined} />
       </body>
