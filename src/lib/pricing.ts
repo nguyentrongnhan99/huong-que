@@ -1,6 +1,6 @@
 export const pricing = {
-  version: 'mien-huong-v2',
-  discovery: 105_000,
+  version: 'mien-huong-v3',
+  discovery: 89_000,
   signature: 215_000,
   studio: 309_000,
 } as const;

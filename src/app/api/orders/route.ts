@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       if (choice?.kind !== 'studio' || !choice.qrId) continue;
       const [rows] = await pool.execute('SELECT candle_name,message,shared_story,voice_id FROM memory_messages WHERE id=?', [choice.qrId]);
       const message = (rows as { candle_name: string; message: string; shared_story: string; voice_id: string | null }[])[0];
-      if (!message || message.candle_name !== choice.name || message.message !== (choice.message || '') ||
+      if (!message || message.candle_name !== choice.name || message.message !== (choice.qrVoiceOnly ? '' : choice.message || '') ||
         message.shared_story !== (choice.shareStory ? choice.story : '') || message.voice_id !== (choice.voiceId || null)) {
         return Response.json({ error: 'Mã QR không còn khớp với thiết kế. Vui lòng kiểm tra lại món nến trong giỏ.' }, { status: 400 });
       }

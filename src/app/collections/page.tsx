@@ -2,23 +2,29 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CollectionCard } from '@/components/collection-card';
 import { ShopCatalog, type CatalogFilters } from '@/components/shop-catalog';
-import { collections, products } from '@/lib/mien-huong';
-import { scentFamilies } from '@/lib/scent-profile';
+import { collections, originalProducts, products } from '@/lib/mien-huong';
+import { catalogFamilies } from '@/lib/scent-profile';
 import styles from '@/components/catalog.module.css';
 
-export const metadata: Metadata = { title: 'Bộ sưu tập', description: 'Khám phá và lọc các mẫu nến Gửi Hương theo mùi, bộ sưu tập và dịp.' };
+export const metadata: Metadata = { title: 'Gửi Hương', description: 'Khám phá nến nguyên bản và các bộ sưu tập Miên Hương.' };
 
-export default async function CollectionsPage({searchParams}:{searchParams:Promise<CatalogFilters>}) {
-  const query=await searchParams;
-  const initial:CatalogFilters = {
-    q:typeof query.q==='string'?query.q.slice(0,120):'',
-    collection:collections.some(item=>item.slug===query.collection)?query.collection:'',
-    family:scentFamilies.some(item=>item===query.family)?query.family:'',
-    occasion:['gift','self'].includes(query.occasion??'')?query.occasion:'',
+export default async function CollectionsPage({searchParams}:{searchParams:Promise<CatalogFilters & {view?: string}>}) {
+  const query = await searchParams;
+  const original = query.view==='original';
+  const initial: CatalogFilters = {
+    q: typeof query.q==='string'?query.q.slice(0,120):'',
+    collection: !original && collections.some(item=>item.slug===query.collection)?query.collection:'',
+    family: catalogFamilies.some(item=>item===query.family)?query.family:'',
   };
   return <>
-    <section className="page-hero"><h1>Bộ sưu tập Gửi Hương</h1><p>Bốn miền ký ức, từ nếp nhà và góc phố đến hương bốn mùa và ngày Tết.</p><Link className="text-link" href="/scent-finder">Tìm mùi phù hợp</Link></section>
-    <section className="container section"><ShopCatalog key={JSON.stringify(initial)} products={products} initial={initial}/></section>
-    <section className={'container section '+styles.collectionGrid} aria-label="Các bộ sưu tập">{collections.map(collection=><CollectionCard key={collection.slug} collection={collection}/>)}</section>
+    <section className="page-hero"><h1>Gửi Hương</h1><p>Nến thơm nguyên bản và những hương phối sẵn từ bốn miền ký ức.</p></section>
+    <section className="container section">
+      <nav className="feedback-tabs" aria-label="Danh mục Gửi Hương">
+        <Link href="/collections?view=original" aria-current={original?'page':undefined}>Nến nguyên bản</Link>
+        <Link href="/collections" aria-current={!original?'page':undefined}>Bộ sưu tập</Link>
+      </nav>
+      <ShopCatalog key={JSON.stringify([original,initial])} products={original?originalProducts:products} initial={initial}/>
+    </section>
+    {!original && <section className={'container section '+styles.collectionGrid} aria-label="Các bộ sưu tập">{collections.map(collection=><CollectionCard key={collection.slug} collection={collection}/>)}</section>}
   </>;
 }

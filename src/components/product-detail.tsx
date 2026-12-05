@@ -6,12 +6,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowUpRight, Minus, Plus, QrCode, ShoppingBag } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { addToCart, type CartItem } from '@/lib/cart';
+import { addToCart, readyCandleItem, type CartItem } from '@/lib/cart';
 import { useCart } from '@/lib/use-cart';
 import { demoEvent } from '@/lib/demo-events';
 import { intensityLabels, scentProfile } from '@/lib/scent-profile';
 import { formatPrice } from '@/lib/data';
-import { getCollection, products, type SignatureProduct } from '@/lib/mien-huong';
+import { getCollection, allProducts, type SignatureProduct } from '@/lib/mien-huong';
+import { scentEditorial } from '@/lib/scent-editorial';
+import { toStudioScent } from '@/lib/studio';
 import { getPackaging, packagingOptions } from '@/lib/packaging';
 import { CatalogBreadcrumb } from './collection-card';
 import { ProductCard } from './product-card';
@@ -37,30 +39,24 @@ function ProductPurchase({product,item}:{product:SignatureProduct;item?:CartItem
   const original = item?.selection?.kind==='signature'?item.selection:undefined;
   const [quantity, setQuantity] = useState(item?.quantity ?? 1);
   const [packaging, setPackaging] = useState(original?.packaging ?? 'standard');
-  const [message,setMessage] = useState(original?.message??'');
+  const [candleName,setCandleName] = useState(original?.candleName??'');
   const [gallery, setGallery] = useState<(typeof galleryTabs)[number]>('vessel');
   const [status, setStatus] = useState('');
   const router = useRouter();
   const origin = useSyncExternalStore(subscribe, getClientOrigin, getServerOrigin);
   const collection = getCollection(product.collection);
-  const related = products.filter(item => item.collection === product.collection && item.slug !== product.slug).slice(0, 3);
+  const related = allProducts.filter(item => item.collection === product.collection && item.slug !== product.slug).slice(0, 3);
   const currentImage = product.images.find(image => image.kind === gallery);
   const activePackaging = getPackaging(packaging) ?? packagingOptions[0];
   const unitPrice = product.price + activePackaging.price;
   const profile = scentProfile(product.slug);
+  const editorial = scentEditorial[toStudioScent(product.slug) ?? ''];
 
   useEffect(()=>{demoEvent('view_product');},[product.slug]);
 
   function purchase(goToCheckout: boolean) {
     try {
-      addToCart({
-        id: message.trim() ? 'signature-'+crypto.randomUUID() : `signature-${product.slug}-${packaging}`,
-        name: product.name,
-        price: unitPrice,
-        image: product.image,
-        detail: `${product.weight} g · ${activePackaging.name}`,
-        selection: { kind: 'signature', slug: product.slug, packaging, message:message.trim()||undefined },
-      }, quantity,item?.id);
+      addToCart(readyCandleItem(product, packaging, candleName), quantity, item?.id);
     } catch {
       setStatus('Chưa lưu được thay đổi. Vui lòng kiểm tra lại giỏ hàng.');
       return;
@@ -92,7 +88,7 @@ function ProductPurchase({product,item}:{product:SignatureProduct;item?:CartItem
           <p className={styles.storyIntro}>{product.description}</p>
           <div className={styles.detailPrice}><strong>{formatPrice(unitPrice)}</strong><span>{product.weight} g · Sáp trắng · Giá mô phỏng</span></div>
           <p>{profile.family} · Độ đậm {intensityLabels[profile.intensity].toLowerCase()} <small>(định hướng mùi)</small></p>
-          <p>{product.notes.join(' → ')}</p><p>Men {product.jarColor.toLocaleLowerCase('vi')}, họa tiết {product.jarPattern.toLocaleLowerCase('vi')}.</p>
+          <p className="feedback-stock">{product.available ? 'Còn hàng' : 'Hết hàng'}</p><p>Men {product.jarColor.toLocaleLowerCase('vi')}, họa tiết {product.jarPattern.toLocaleLowerCase('vi')}.</p>
           <fieldset className={styles.packageOptions}>
             <legend>Chọn bao bì</legend>
             {product.packaging.map(id => {
@@ -107,24 +103,37 @@ function ProductPurchase({product,item}:{product:SignatureProduct;item?:CartItem
             </div>
             {quantity > 1 && <span>Tạm tính <strong>{formatPrice(unitPrice * quantity)}</strong></span>}
           </div>
-          <label className="form-stack">Lời nhắn trên thiệp (tùy chọn)<textarea maxLength={200} value={message} onChange={event=>setMessage(event.target.value)}/></label>
+          <label className="form-stack">Tên riêng cho nến (tùy chọn)<input maxLength={30} value={candleName} onChange={event=>setCandleName(event.target.value)}/></label>
           <div className={styles.actions+' v2-pdp-actions'}><button type="button" className="btn" onClick={() => purchase(false)} disabled={!product.available}><ShoppingBag size={17} aria-hidden="true" /> {item?'Cập nhật giỏ':'Thêm vào giỏ'}</button>{!item&&<button type="button" className="btn btn-outline" onClick={() => purchase(true)} disabled={!product.available}>Mua ngay <ArrowUpRight size={17} aria-hidden="true" /></button>}</div>
           {!product.available && <p>Hiện chưa có sẵn.</p>}
           {status && <p className={styles.added} role="status">{status} <Link className="text-link" href="/cart">Xem giỏ hàng</Link></p>}
           <p className={styles.miniLink}><Link className="text-link" href={`/cham-huong?scent=${encodeURIComponent(product.slug)}`}>Thử mùi này</Link> · <Link className="text-link" href={`/studio?scent=${encodeURIComponent(product.slug)}`}>Dệt từ mùi này</Link></p>
         </div>
       </section>
-      <section className={styles.notesSection} aria-labelledby="notes-heading">
-        <h2 id="notes-heading">Chân dung mùi hương</h2>
-        <dl>{product.notes.map((note, i) => <div key={noteLabels[i]}><dt>{noteLabels[i]}</dt><dd>{note}</dd></div>)}</dl>
+      <section className="feedback-product-tabs" aria-label="Thông tin sản phẩm">
+        <details open>
+          <summary>Hương thơm</summary>
+          <p>{editorial?.description ?? product.description}</p>
+          {editorial && <p>{editorial.story}</p>}
+          {product.slug==='dong-ve' && <p>{scentEditorial['cam-que'].description}</p>}
+          <dl className={styles.notesSection}>{(product.original && editorial ? editorial.notes : product.notes).map((note, i) => <div key={noteLabels[i]}><dt>{noteLabels[i]}</dt><dd>{note}</dd></div>)}</dl>
+          {!product.original && editorial && <dl className={styles.notesSection} aria-label={'Sắc thái ' + product.scent}>{editorial.notes.map((note,i)=><div key={noteLabels[i]}><dt>{noteLabels[i]} · {product.scent}</dt><dd>{note}</dd></div>)}</dl>}
+        </details>
+        <details>
+          <summary>Tổng quan</summary>
+          <p>Nến mang hương thơm lan tỏa trong phòng, tạo cảm giác ấm cúng và gợi nhớ những khoảnh khắc thân thuộc.</p>
+          <ul><li>Thời lượng đốt tham khảo từ 25 đến 45 giờ.</li><li>Tinh dầu thơm mang lại sắc hương phong phú.</li><li>Hũ lấy cảm hứng từ gốm Bát Tràng.</li><li>Kèm hộp giấy trang trí. Mẫu hộp thay đổi theo lựa chọn.</li></ul>
+          <Link className="text-link" href="/policies">Giao hàng và chính sách</Link>
+        </details>
+        <details>
+          <summary>Sử dụng</summary>
+          <p>Trước mỗi lần thắp, tỉa bấc còn khoảng 0,6 cm và dọn sạch vụn trên mặt sáp. Đặt nến trên bề mặt chịu nhiệt, ở nơi kín gió và tránh xa đồ dễ bắt lửa.</p>
+          <p>Mỗi lần đốt tối đa 4 giờ. Luôn quan sát nến, để xa trẻ em và thú cưng, tắt nến trước khi ra khỏi phòng. Không dùng nước để dập lửa. Đợi sáp đông hoàn toàn trước khi thắp lại, chạm vào hoặc di chuyển nến.</p>
+        </details>
       </section>
       <section className={styles.storyAndQR} aria-labelledby="product-story">
         <div><span className={styles.kicker}>Chuyện của hương</span><h2 id="product-story">{product.name}</h2><p>{product.story}</p><blockquote>{product.meaning}</blockquote></div>
         <div className={styles.qrPanel}><span className={styles.kicker}><QrCode size={17} aria-hidden="true" /> QR câu chuyện Miên Hương</span><QRCodeSVG value={new URL(product.storyUrl, origin).href} size={140} marginSize={4} title={`Mã QR câu chuyện ${product.name}`} /><Link className={`text-link ${styles.arrowLink}`} href={product.storyUrl}>Đọc câu chuyện <ArrowUpRight size={15} aria-hidden="true" /></Link></div>
-      </section>
-      <section className={styles.specs}>
-        <div><h2>Hũ gốm và quy cách</h2><p>Hũ dáng trụ thành thẳng, nắp gốm phẳng, sáp trắng 180 g.</p><h3>Dịp phù hợp</h3><p>{profile.gift?'Gợi ý làm quà hoặc dùng cho mình.':'Gợi ý dùng cho mình.'} Mùi gợi cảm giác {profile.mood.toLowerCase()}.</p><Link href="/policies" className="text-link">Giao hàng và chính sách</Link></div>
-        <div><h2>Sử dụng và bảo quản</h2><ul><li>Cắt bấc còn khoảng 6 mm trước mỗi lần thắp.</li><li>Đặt hũ trên mặt phẳng chịu nhiệt, tránh gió lùa và vật dễ bắt lửa.</li><li>Quan sát nến trong suốt thời gian thắp. Để xa trẻ em và thú cưng.</li><li>Chờ hũ nguội rồi mới di chuyển hoặc đậy nắp. Bảo quản ở nơi khô, mát, tránh nắng trực tiếp.</li></ul></div>
       </section>
       <ProductReviews slug={product.slug} />
       {related.length > 0 && <section className="section" aria-labelledby="related-candles"><header className="section-head"><h2 id="related-candles">Cùng miền ký ức</h2>{collection && <Link className="text-link" href={`/collections/${collection.slug}`}>Xem {collection.name}</Link>}</header><div className={styles.productGrid}>{related.map(item => <ProductCard key={item.slug} product={item} />)}</div></section>}

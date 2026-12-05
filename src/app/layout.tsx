@@ -7,6 +7,8 @@ import '@fontsource/be-vietnam-pro/600.css';
 import './globals.css';
 import './mien-huong.css';
 import './mien-huong-v2.css';
+import './feedback.css';
+import { SupportWidget } from '@/components/support-widget';
 import {CartDrawer} from '@/components/cart-drawer';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
@@ -29,6 +31,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <SiteHeader />
         <CartDrawer />
         <main id="noi-dung">{children}</main>
+        <SupportWidget />
         <SiteFooter socialUrl={socialUrl?.startsWith('https://') ? socialUrl : undefined} />
       </body>
     </html>

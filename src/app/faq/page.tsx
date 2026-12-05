@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: 'Câu hỏi thường gặp' };
 
 const questions = [
   ['Nên bắt đầu từ dòng nến nào?', 'Chọn Chạm Hương nếu bạn muốn thử ba mùi trước. Gửi Hương có các hũ nến 180g thiết kế sẵn theo chủ đề. Dệt Hương giúp bạn tạo một cây nến 180g từ câu chuyện của riêng mình.'],
-  ['Chạm Hương có phải là một cây nến ba lớp?', 'Bộ Chạm Hương gồm ba cây nến nhỏ 20 g riêng biệt. Trong Dệt Hương, bạn có thể chọn một mùi hoặc xếp ba mùi thành ba lớp sáp của một hũ nến.'],
+  ['Chạm Hương có phải là một cây nến ba lớp?', 'Bộ Chạm Hương gồm ba cây nến nhỏ 20 g riêng biệt. Trong Dệt Hương, bạn có thể chọn một đến ba lớp sáp của một hũ nến.'],
   ['Ba tầng của Dệt Hương có ý nghĩa gì?', 'Tầng trên mở đầu câu chuyện, tầng giữa nối tiếp và tầng dưới khép lại. Bạn có thể đổi thứ tự trước khi thêm vào giỏ. Độ rõ nét của quá trình chuyển mùi giữa các tầng cần được kiểm nghiệm trên sản phẩm thực tế.'],
   ['Mã QR trên hũ nến mở nội dung gì?', 'QR của Gửi Hương dẫn đến câu chuyện của bộ sưu tập. QR của Dệt Hương mở lời nhắn hoặc bản ghi âm mà người tặng chọn chia sẻ.'],
   ['Mở lời nhắn QR bằng điện thoại như thế nào?', 'Mở camera, hướng vào mã QR và chạm vào thông báo hiện lên. Nếu có lời nhắn bằng giọng nói, bấm phát trên trang vừa mở.'],

@@ -1,7 +1,7 @@
 import { getPackaging } from './packaging';
 import { pricing } from './pricing';
 import { normalizeScentText } from './scent-profile';
-import { products } from './mien-huong';
+import { allProducts } from './mien-huong';
 
 export const studioScents = [
   { id: 'bo-ket', name: 'Bồ kết nướng', color: '#c8a07d', description: 'Ấm và thoảng khói, gợi nồi nước gội đầu của bà.', keywords: ['bồ kết', 'mái tóc', 'gội đầu', 'nhà bà'] },
@@ -33,6 +33,11 @@ export const studioGlazes = [
   { id: 'moss', name: 'Xanh rêu', color: '#586647', ink: '#ebd3a5' },
   { id: 'celadon', name: 'Xanh men ngọc', color: '#A9BFA0', ink: '#314d47' },
   { id: 'cobalt', name: 'Lam cổ trên men ngà', color: '#e4dfcd', ink: '#1F3A6E' },
+] as const;
+
+export const studioShapes = [
+  { id: 'classic', name: 'Trụ cổ điển', scale: 1 },
+  { id: 'low', name: 'Trụ thấp', scale: 0.78 },
 ] as const;
 
 export const studioPatterns = [
@@ -74,7 +79,7 @@ export function toStudioScent(value: string) {
   return getStudioScent(value)?.id ?? (Object.hasOwn(skuToScent, value) ? skuToScent[value] : undefined);
 }
 export function toSampleSlug(id: string) {
-  return products.find(product => product.mini && product.available && toStudioScent(product.slug) === id)?.slug;
+  return allProducts.find(product => product.slug === id && product.mini && product.available)?.slug ?? allProducts.find(product => product.mini && product.available && toStudioScent(product.slug) === id)?.slug;
 }
 
 export const recipes = [
@@ -91,35 +96,41 @@ export const recipes = [
   { id:'bep-dong', orderedScentIds:['go-thong','tram-que','cam-que'], rationale:'Hơi gỗ ấm, trầm và vỏ cam gợi buổi chiều quây quần.', allowedOrder:'any', mood:'Ấm cúng', family:'Gỗ và khói' },
 ].map(recipe => ({ ...recipe, status: 'demo' as const, version: 2 }));
 
-export function recipeMatches(recipe: typeof recipes[number], ids: readonly string[]) {
-  return recipe.allowedOrder === 'any'
-    ? ids.length === 3 && new Set(ids).size === 3 && ids.every(id => recipe.orderedScentIds.includes(id))
-    : recipe.orderedScentIds.every((id, index) => id === ids[index]);
-}
-
 export function isStudioRecipe(ids: readonly string[]) {
-  return ids.length === 1 ? !!getStudioScent(ids[0]) : ids.length === 3 && recipes.some(recipe => recipeMatches(recipe, ids));
+  return ids.length >= 1 && ids.length <= 3 && ids.every(id => !!getStudioScent(id));
 }
 
-export function canReplaceLayer(layers: WaxLayer[], index: number, scentId: string) {
-  const ids = layers.map((layer, i) => i === index ? scentId : layer.scentId);
-  return isStudioRecipe(ids);
+// Entries here represent exact layer orders confirmed by the team after burn testing.
+const testedRecipeOrders: readonly (readonly string[])[] = [];
+export function isTestedStudioRecipe(ids: readonly string[]) {
+  return testedRecipeOrders.some(order => ids.length===order.length && ids.every((id,index)=>id===order[index]));
 }
 
-export function studioSuggestions(input: { story?: string; family?: string; mood?: string; avoid?: string; anchor?: string }) {
+export function studioSuggestions(input: { story?: string; family?: string; mood?: string; avoid?: string; count: number }) {
   const story = normalizeScentText(input.story ?? '');
-  const wordsToAvoid = normalizeScentText(input.avoid ?? '').split(',').map(value => value.trim()).filter(Boolean);
-  return recipes
-    .filter(recipe => !input.anchor || recipe.orderedScentIds.includes(input.anchor))
-    .filter(recipe => !recipe.orderedScentIds.some(id => {
+  const wordsToAvoid = normalizeScentText(input.avoid ?? '').split(/[,;]+/).map(value => value.trim()).filter(Boolean);
+  const candidates = recipes.flatMap(recipe => {
+    const [top, middle, bottom] = recipe.orderedScentIds;
+    const choices = input.count===1 ? [[top],[middle],[bottom]] : input.count===2 ? [[top,middle],[top,bottom],[middle,bottom]] : [[top,middle,bottom]];
+    return choices.map(ids=>({...recipe, id:ids.join('-'), orderedScentIds:ids}));
+  });
+  const used = new Set<string>();
+  return candidates
+    .filter(recipe => recipe.orderedScentIds.every(id => {
       const scent = getStudioScent(id);
-      return wordsToAvoid.some(word => normalizeScentText([scent?.name, ...scent?.keywords ?? []].join(' ')).includes(word));
+      return !wordsToAvoid.some(word=>normalizeScentText([scent?.name, ...scent?.keywords ?? []].join(' ')).includes(word));
     }))
     .map(recipe => {
-      const words = recipe.orderedScentIds.flatMap(id => Array.from(getStudioScent(id)?.keywords ?? []));
-      const score = words.filter(word => story.includes(normalizeScentText(word))).length * 3 + Number(recipe.family === input.family) * 2 + Number(recipe.mood === input.mood);
+      const words = recipe.orderedScentIds.flatMap(id=>Array.from(getStudioScent(id)?.keywords ?? []));
+      const score = words.filter(word=>story.includes(normalizeScentText(word))).length * 3
+        + Number(recipe.family===input.family) * 2 + Number(recipe.mood===input.mood);
       return { recipe, score };
-    }).sort((a,b) => b.score-a.score).slice(0,3).map(entry => entry.recipe);
+    }).sort((a,b)=>b.score-a.score)
+    .filter(({recipe})=>{
+      if (used.has(recipe.id)) return false;
+      used.add(recipe.id);
+      return true;
+    }).slice(0,3).map(({recipe})=>recipe);
 }
 
 const motifGlazes: Record<string, readonly string[]> = {

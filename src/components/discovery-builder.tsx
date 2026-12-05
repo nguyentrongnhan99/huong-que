@@ -8,8 +8,10 @@ import { addToCart } from '@/lib/cart';
 import { useCart } from '@/lib/use-cart';
 import { discoveryPrice } from '@/lib/discovery';
 import { demoEvent } from '@/lib/demo-events';
-import { intensityLabels, scentProfile } from '@/lib/scent-profile';
-import type { SignatureProduct } from '@/lib/mien-huong';
+import { collections, type SignatureProduct } from '@/lib/mien-huong';
+import { scentEditorial } from '@/lib/scent-editorial';
+import { toStudioScent } from '@/lib/studio';
+import { StoreImage } from './store-image';
 
 type Props = { scents: SignatureProduct[]; initial: string[]; missing: boolean; editId?: string };
 
@@ -24,6 +26,9 @@ export function DiscoveryBuilder({ scents, initial, missing, editId }: Props) {
 function Builder({scents,initial,missing,editId,quantity}:Props&{quantity:number}) {
   const [selected,setSelected] = useState(initial);
   const [error,setError] = useState('');
+  const [source,setSource] = useState(initial.length ? scents.find(scent=>scent.slug===initial[0])?.original ? 'original' : 'collection' : '');
+  const [collection,setCollection] = useState('');
+  const available = scents.filter(scent => source === 'original' ? scent.original : !scent.original && (!collection || scent.collection===collection));
   const router = useRouter();
   function toggle(slug:string) {
     setSelected(current=>current.includes(slug)?current.filter(item=>item!==slug):current.length<3?[...current,slug]:current);
@@ -41,19 +46,27 @@ function Builder({scents,initial,missing,editId,quantity}:Props&{quantity:number
       router.push('/cart');
     } catch (cause) { setError(cause instanceof Error?cause.message:'Chưa cập nhật được giỏ hàng.'); }
   }
-  return <div className="discovery-layout"><div>
+  return <div className="discovery-layout" id="chon-mui"><div>
     <h2>Chọn ba mùi bạn muốn thử</h2>
     <p>Thử từng mẫu riêng để phân biệt mùi. Đặt nến trên mặt chịu nhiệt, tránh gió lùa và luôn quan sát khi thắp.</p>
     {missing && <p className="notice">Một số mùi chưa có mẫu nhỏ. Bạn có thể chọn mùi khác bên dưới.</p>}
-    <div className="discovery-options">{scents.map(scent=>{
-      const picked=selected.includes(scent.slug), profile=scentProfile(scent.slug);
+    <div className="feedback-picker" role="group" aria-label="Nguồn hương">
+      <button className="option" aria-pressed={source==='original'} onClick={()=>setSource('original')}>Hương nguyên bản</button>
+      <button className="option" aria-pressed={source==='collection'} onClick={()=>setSource('collection')}>Hương từ bộ sưu tập</button>
+    </div>
+    {source==='collection' && <div className="feedback-picker" role="group" aria-label="Bộ sưu tập">
+      <button className="option" aria-pressed={!collection} onClick={()=>setCollection('')}>Tất cả</button>
+      {collections.map(item=><button key={item.slug} className="option" aria-pressed={collection===item.slug} onClick={()=>setCollection(item.slug)}>{item.name}</button>)}
+    </div>}
+    {source && <div className="discovery-options">{available.map(scent=>{
+      const picked=selected.includes(scent.slug);
+      const editorial=scentEditorial[toStudioScent(scent.slug) ?? ''];
       return <button type="button" className="discovery-option v2-sample" key={scent.slug} aria-pressed={picked} disabled={!picked&&selected.length===3} onClick={()=>toggle(scent.slug)}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={scent.image} loading="lazy" alt="" width={72} height={72}/>
-        <span><strong>{scent.name}</strong><small>{profile.family} · {intensityLabels[profile.intensity]}</small><small>{scent.notes.join(' → ')}</small></span>
+        <StoreImage src={scent.images[1]?.src ?? scent.image} width={72} height={72} unoptimized alt=""/>
+        <span><strong>{scent.name}</strong><small><b>Câu chuyện:</b> {scent.story}</small><small><b>Cảm giác khi đốt:</b> {scent.original ? editorial?.description : scent.meaning}</small></span>
         {picked?<Check size={18} aria-hidden/>:<Plus size={18} aria-hidden/>}
       </button>;
-    })}</div></div>
+    })}</div>}</div>
     <aside className="commerce-panel discovery-summary"><h2>Bộ thử của bạn</h2><p aria-live="polite">{selected.length}/3 mùi · 3 × 20 g</p>
       <ol>{[0,1,2].map(i=>{const scent=scents.find(item=>item.slug===selected[i]);return <li key={i}>{scent?.name??'Chưa chọn mùi'}{scent&&<button type="button" onClick={()=>toggle(scent.slug)} aria-label={'Bỏ '+scent.name}><X size={16}/></button>}</li>;})}</ol>
       <strong className="commerce-price">{formatPrice(discoveryPrice*quantity)}</strong>

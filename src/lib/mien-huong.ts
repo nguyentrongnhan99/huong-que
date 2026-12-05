@@ -1,6 +1,8 @@
 import { pricing } from './pricing';
 import { imageUrl } from './data';
 
+import { scentEditorial } from './scent-editorial';
+
 export type ScentCollection = {
   slug: string;
   name: string;
@@ -33,6 +35,7 @@ export type SignatureProduct = {
   packaging: string[];
   available: boolean;
   mini: boolean;
+  original?: boolean;
   storyUrl: string;
 };
 
@@ -89,7 +92,7 @@ type ProductEntry = Omit<SignatureProduct, 'line' | 'weight' | 'images' | 'image
   gift?: string[];
 };
 
-function signature({ vessel = photo.candle, lifestyle = photo.pottery, gift = [], mini = false, available = true, ...entry }: ProductEntry): SignatureProduct {
+function signature({ vessel = photo.candle, lifestyle = photo.pottery, gift = [], mini = true, available = true, ...entry }: ProductEntry): SignatureProduct {
   return {
     ...entry, line: 'signature', weight: 180, available, mini,
     image: vessel,
@@ -97,7 +100,7 @@ function signature({ vessel = photo.candle, lifestyle = photo.pottery, gift = []
       { src: vessel, alt: 'Ảnh minh họa nến thơm', kind: 'vessel' },
       { src: lifestyle, alt: 'Ảnh minh họa bối cảnh của mùi hương', kind: 'lifestyle' },
     ],
-    packaging: ['standard', ...gift],
+    packaging: ['standard', 'gift', ...gift.filter(id => id !== 'popup')],
     storyUrl: `/stories/${entry.slug}`,
   };
 }
@@ -242,8 +245,32 @@ export const legacyProductSlugs: Record<string, string> = {
   'buoi-vuon-nha': 'loc-xuan',
 };
 
+const originals = [
+  ['bo-ket','Bồ kết nướng',photo.candleDetail,'Nâu da lươn'],
+  ['hoa-buoi','Hoa bưởi',photo.flowers,'Trắng ngà'],
+  ['go-cu','Gỗ cũ',photo.candle,'Nâu da lươn'],
+  ['tram-huong','Trầm hương',photo.lights,'Nâu đỏ trầu'],
+  ['tra-xanh','Trà xanh',photo.morning,'Xanh men ngọc'],
+  ['hoa-nhai','Hoa nhài',photo.flowers,'Trắng ngà'],
+  ['hoa-sen','Hoa sen',photo.field,'Trắng ngà'],
+  ['com-non','Cốm non',photo.field,'Xanh rêu'],
+  ['hoa-sua','Hoa sữa',photo.flowers,'Trắng ngà'],
+  ['vai-phoi-nang','Vải phơi nắng',photo.morning,'Trắng ngà'],
+  ['ca-phe','Cà phê rang',photo.candleDetail,'Nâu da lươn'],
+  ['go-thong','Gỗ thông',photo.lights,'Xanh rêu'],
+  ['hoa-dao','Hoa đào',photo.flowers,'Nâu đỏ trầu'],
+  ['hoa-mai','Hoa mai',photo.flowers,'Vàng rơm nhạt'],
+] as const;
+
+export const originalProducts = originals.map(([slug, name, lifestyle, jarColor]) => signature({
+  ...scentEditorial[slug], slug, name, original: true, collection: '', price: pricing.signature,
+  scent: name, meaning: scentEditorial[slug].description, lifestyle, jarColor, jarPattern: 'Men trơn',
+  vessel: ['bo-ket','ca-phe','go-cu'].includes(slug) ? photo.candleDetail : photo.candle,
+}));
+
+export const allProducts = [...originalProducts, ...products];
 export const getCollection = (slug: string) => collections.find(collection => collection.slug === slug);
-export const getProduct = (slug: string) => products.find(product => product.slug === slug);
+export const getProduct = (slug: string) => allProducts.find(product => product.slug === slug);
 
 export function normalizeSearch(value: string) {
   return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/đ/g, 'd').trim();

@@ -1,6 +1,6 @@
 # Miên Hương
 
-Cửa hàng nến thơm mang ký ức Việt. Bản V2 triển khai Chạm Hương (bộ thử), Gửi Hương (nến bộ sưu tập) và Dệt Hương (nến cá nhân hóa). Giá tham chiếu lần lượt là 105.000 ₫, 215.000 ₫ và từ 309.000 ₫. Phí giao, nâng cấp hộp và xác nhận đơn được mô phỏng.
+Cửa hàng nến thơm mang ký ức Việt. Website có Chạm Hương (bộ thử), Gửi Hương (nến bộ sưu tập) và Dệt Hương (nến cá nhân hóa). Giá tham chiếu lần lượt là 89.000 ₫, 215.000 ₫ và từ 309.000 ₫. Phí giao, nâng cấp hộp và xác nhận đơn được mô phỏng.
 
 [Website trên Vercel](https://huong-que-sigma.vercel.app/) · [Mã nguồn GitHub](https://github.com/nguyentrongnhan99/huong-que) · [Sitemap](https://huong-que-sigma.vercel.app/sitemap.xml)
 
@@ -19,9 +19,9 @@ Vercel dùng TiDB. Cấu hình phía máy chủ gồm `MYSQL_HOST`, `MYSQL_PORT`
 
 ## Nội dung và sản phẩm
 
-- `src/lib/mien-huong.ts` quản lý 4 bộ sưu tập, 16 sản phẩm, câu chuyện, ảnh, bao bì và trạng thái bộ thử của từng SKU.
+- `src/lib/mien-huong.ts` quản lý 4 bộ sưu tập, 16 nến phối hương và 14 nến nguyên bản, câu chuyện, ảnh, bao bì và trạng thái bộ thử của từng SKU.
 - `src/lib/scent-profile.ts` cung cấp nhóm hương, độ đậm, cảm xúc và dịp tặng cho bộ lọc và Scent Finder.
-- `src/lib/studio.ts` chứa thư viện mùi, công thức demo và quy tắc thay tầng, bảng 12 màu sáp, 7 màu men và tổ hợp họa tiết. Cấu hình này cần được đối chiếu lại khi Content bàn giao ma trận duyệt.
+- `src/lib/studio.ts` chứa thư viện mùi, gợi ý công thức và phân loại công thức đã kiểm nghiệm, bảng 12 màu sáp, 7 màu men và tổ hợp họa tiết. Cấu hình này cần được đối chiếu lại khi Content bàn giao ma trận duyệt.
 - `src/lib/pricing.ts` và `src/lib/packaging.ts` chứa giá cơ bản, phí giao mô phỏng và phụ phí hộp.
 - `src/app/page.tsx` và `src/app/about/page.tsx` chứa phần giới thiệu thương hiệu. Thay ảnh minh họa tại hai trang này và danh mục khi có bộ ảnh chính thức.
 - `MIEN_HUONG_CONTACT_EMAIL` và `MIEN_HUONG_SOCIAL_URL` là các cấu hình thông tin công khai tùy chọn.
@@ -37,7 +37,7 @@ Vercel dùng TiDB. Cấu hình phía máy chủ gồm `MYSQL_HOST`, `MYSQL_PORT`
 
 ## Trạng thái nghiệm thu
 
-- **Hoạt động** — Trang chủ và điều hướng, tìm kiếm/lọc/xếp sản phẩm, PDP, chọn ba mùi, Scent Finder, Studio sáu bước, xem hũ 360° và mặt cắt, lưu/khôi phục nháp, chỉnh giỏ và hoàn tác, QR lời nhắn, QR sau thử, thư viện chuyện hương, gallery, đánh giá qua tài khoản, FAQ và trang hỗ trợ.
+- **Hoạt động** — Trang chủ và điều hướng, tìm kiếm, lọc và sắp xếp sản phẩm, trang chi tiết, chọn ba mẫu từ mùi nguyên bản hoặc bộ sưu tập, Scent Finder, Studio sáu bước, xem hũ 360° và mặt cắt, lưu/khôi phục nháp, chỉnh giỏ và hoàn tác, QR lời nhắn, QR sau thử, thư viện chuyện hương, gallery, đánh giá qua tài khoản, FAQ và trang hỗ trợ.
 - **Mô phỏng** — Giá, công thức và màu sản xuất, tổ hợp men–họa tiết, mẫu hộp, phí giao và đặt đơn. Form liên hệ và báo giá chỉ xác nhận dữ liệu ngay trên trang.
 - **Chưa triển khai** — Thanh toán thật, giao hàng, quy trình refill, CRM, đồng bộ bản nháp, tồn kho, xác minh người mua trong đánh giá và quyền truy cập QR bằng PIN.
 
@@ -45,5 +45,5 @@ Vercel dùng TiDB. Cấu hình phía máy chủ gồm `MYSQL_HOST`, `MYSQL_PORT`
 
 - Build Next.js/TypeScript và lint. Kiểm tra 16 đường dẫn cùng trang 404 trên bản build cục bộ.
 - Thử trên trình duyệt luồng đổi màu, chuyển tầng kèm màu, lưu nháp, tải lại và khôi phục. Kiểm tra bộ thử đủ ba mẫu, giỏ, hoàn tác khi xóa và phí giao trên màn hình nhỏ.
-- Kiểm tra API MySQL với dữ liệu tổng hợp. Xác nhận chặn công thức và bộ thử sai, giá được tính lại ở máy chủ, gửi lại yêu cầu giữ cùng mã đơn, mã QR trả đúng ba mẫu, link sai có lựa chọn thủ công. Kiểm tra trang QR chỉ chia sẻ nội dung đã bật và API âm thanh trả đúng yêu cầu byte range.
+- Kiểm tra API MySQL với dữ liệu tổng hợp. Xác nhận chặn lớp sáp và bộ thử sai, giá được tính lại ở máy chủ, gửi lại yêu cầu giữ cùng mã đơn, mã QR trả đúng ba mẫu, link sai có lựa chọn thủ công. Kiểm tra trang QR chỉ chia sẻ nội dung đã bật và API âm thanh trả đúng yêu cầu byte range.
 - Chờ bộ ảnh, logo, SKU và thông số mùi được duyệt, công thức và màu đã thử đốt, ma trận gốm/hộp, thời gian làm, chính sách và liên hệ chính thức. Nghiệm thu T12 với 8–10 người cần nhóm thử trực tiếp.

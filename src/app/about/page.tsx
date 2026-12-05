@@ -22,7 +22,7 @@ export default function About() {
       <section className="mh-prose mh-section" aria-label="Câu chuyện thương hiệu">
         <h2>Mùi hương đưa ta về đâu?</h2>
         <p>Có người nhớ một buổi chiều ngồi chờ bà nấu nước bồ kết. Có người nhớ gánh hoa qua ngõ, chén trà buổi sớm hay khói trầm chiều ba mươi. Miên Hương bắt đầu từ những ký ức như thế.</p>
-        <p>Với Chạm Hương, bạn chọn ba cây nến nhỏ để tìm mùi mình yêu. Gửi Hương kể chuyện qua bốn bộ sưu tập về mái nhà, bốn mùa, phố thị và Tết. Dệt Hương dành cho những ai muốn chọn một mùi hoặc ba tầng sáp, thiết kế hũ và gửi một lời nhắn bằng mã QR.</p>
+        <p>Với Chạm Hương, bạn chọn ba cây nến nhỏ để tìm mùi mình yêu. Gửi Hương kể chuyện qua bốn bộ sưu tập về mái nhà, bốn mùa, phố thị và Tết. Dệt Hương dành cho những ai muốn chọn từ một đến ba tầng sáp, thiết kế hũ và gửi một lời nhắn bằng mã QR.</p>
       </section>
 
       <section className="mh-shell mh-craft" aria-labelledby="mh-about-craft">

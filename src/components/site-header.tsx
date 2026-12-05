@@ -2,81 +2,67 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react';
-import { getCart } from '@/lib/cart';
+import { useCart } from '@/lib/use-cart';
 import { MienWordmark } from './mien-wordmark';
 
 const routes = [
-    ['Bộ sưu tập', '/collections'],
-  ['Chạm Hương', '/cham-huong'],
-  ['Dệt Hương', '/studio'],
-  ['Chuyện của hương', '/stories'],
-  ['Về Miên Hương', '/about'],
+  ['Trang chủ', '/', 'Home', '/en'],
+  ['Về Miên Hương', '/about', 'About', '/en#about'],
+  ['Mùi đơn', '/collections?view=original', 'Single scents', '/en#original'],
+  ['Chạm Hương', '/cham-huong', 'Discovery set', '/en#discovery'],
+  ['Gửi Hương', '/collections', 'Shop', '/en#collections'],
+  ['Dệt Hương', '/studio', 'Design a candle', '/en#studio'],
+  ['Chuyện của Hương', '/stories', 'Stories', '/en#stories'],
+  ['Nghệ nhân', '/artisans', 'Artisans', '/en#artisans'],
+  ['Hỗ trợ', '/support', 'Support', '/en#support'],
 ] as const;
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const [count, setCount] = useState(0);
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const updateCart = () => setCount(getCart().reduce((sum, item) => sum + item.quantity, 0));
-    updateCart();
-    window.addEventListener('cart-updated', updateCart);
-    window.addEventListener('storage', updateCart);
-    return () => {
-      window.removeEventListener('cart-updated', updateCart);
-      window.removeEventListener('storage', updateCart);
-    };
-  }, []);
-
-  const navLinks = routes.map(([label, href]) => (
+  const cart = useCart();
+  const count = cart?.reduce((sum,item)=>sum+item.quantity,0) ?? 0;
+  const [openedOn, setOpenedOn] = useState('');
+  const open = openedOn===pathname;
+  const english = pathname === '/en';
+  const close = () => setOpenedOn('');
+  const navLinks = routes.map(([label, href, englishLabel, englishHref]) => (
     <Link
       key={href}
-      href={href}
-      aria-current={pathname === href || pathname.startsWith(href + '/') ? 'page' : undefined}
-      onClick={() => setOpen(false)}
+      href={english ? englishHref : href}
+      aria-current={!english && (pathname===href || href!=='/' && pathname.startsWith(href+'/')) ? 'page' : undefined}
+      onClick={close}
     >
-      {label}
+      {english ? englishLabel : label}
     </Link>
   ));
 
   return (
-    <div className="mh-header-wrap">
-      <p className="mh-announcement">Gói hồn Việt, dệt miền ký ức</p>
-      <header className="mh-header" onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false); }}>
+    <div className="mh-header-wrap feedback-header">
+      <p className="mh-announcement">{english ? 'Vietnamese memories, woven in scent' : 'Gói hồn Việt, dệt miền ký ức'}</p>
+      <header className="mh-header" onKeyDown={event=>{if(event.key==='Escape') close()}}>
         <div className="mh-header-inner">
-          <button
-            type="button"
-            className="mh-icon-action mh-menu-button"
-            aria-expanded={open}
-            aria-controls="mh-mobile-nav"
-            aria-label={open ? 'Đóng danh mục' : 'Mở danh mục'}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? <X size={22} /> : <Menu size={22} />}
+          <button type="button" className="mh-icon-action mh-menu-button" aria-expanded={open} aria-controls="mh-mobile-nav"
+            aria-label={english?'Menu':open?'Đóng danh mục':'Mở danh mục'} onClick={()=>setOpenedOn(open?'':pathname)}>
+            {open?<X size={22}/>:<Menu size={22}/>}
           </button>
-          <MienWordmark />
-          <nav className="mh-main-nav" aria-label="Điều hướng chính">
-            {navLinks}
-          </nav>
+          <MienWordmark/>
+          <nav className="mh-main-nav" aria-label={english?'Main navigation':'Điều hướng chính'}>{navLinks}</nav>
           <div className="mh-tools">
-            <Link className="mh-icon-action" href="/collections#tim-kiem" aria-label="Tìm kiếm sản phẩm" title="Tìm kiếm" onClick={() => setOpen(false)}>
-              <Search size={20} />
+            <Link className="feedback-language" href={english?'/':'/en'} lang={english?'vi':'en'} aria-label={english?'Tiếng Việt':'English'} title={english?'Tiếng Việt':'English'}>{english?'VIE':'ENG'}</Link>
+            <Link className="mh-icon-action" href="/collections#tim-kiem" aria-label={english?'Search':'Tìm kiếm sản phẩm'} onClick={close}><Search size={19}/></Link>
+            <Link className="mh-icon-action mh-account-action" href="/account" aria-label={english?'Sign in or open account':'Tài khoản'} onClick={close}><UserRound size={19}/><span>{english?'Sign in':'Đăng nhập'}</span></Link>
+            <Link className="mh-icon-action mh-bag" href="/cart" aria-label={english?'Cart':count?`Giỏ hàng, ${count} sản phẩm`:'Giỏ hàng'} onClick={close}>
+              <ShoppingBag size={19}/>{!!count && <span aria-hidden="true">{count>99?'99+':count}</span>}
             </Link>
-            <Link className="mh-icon-action mh-account-action" href="/account" aria-label="Tài khoản" title="Tài khoản" onClick={() => setOpen(false)}>
-              <UserRound size={19} />
-            </Link>
-            <Link className="mh-icon-action mh-bag" href="/cart" aria-label={count ? `Giỏ hàng, ${count} sản phẩm` : 'Giỏ hàng'} title="Giỏ hàng" onClick={() => setOpen(false)}>
-              <ShoppingBag size={20} />
-              {!!count && <span aria-hidden="true">{count > 99 ? '99+' : count}</span>}
-            </Link>
+            <Link className="btn feedback-header-cta" href={english?'/en#studio':'/studio#bat-dau'} onClick={close}>{english?'Design now':'Thiết kế ngay'}</Link>
           </div>
         </div>
-        <nav id="mh-mobile-nav" className="mh-mobile-nav" aria-label="Điều hướng trên điện thoại" hidden={!open}>
+        <nav id="mh-mobile-nav" className="mh-mobile-nav" aria-label={english?'Mobile navigation':'Điều hướng trên điện thoại'} hidden={!open}>
           {navLinks}
-          <Link href="/account" onClick={() => setOpen(false)}>Tài khoản</Link>
+          <Link href="/account" onClick={close}>{english?'Sign in':'Đăng nhập'}</Link>
+          <Link href={english?'/en#studio':'/studio#bat-dau'} onClick={close}>{english?'Design now':'Thiết kế ngay'}</Link>
         </nav>
       </header>
     </div>

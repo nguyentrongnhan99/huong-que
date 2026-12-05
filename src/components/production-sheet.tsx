@@ -1,0 +1,38 @@
+import type { CartItem } from '@/lib/cart';
+import { getPackaging } from '@/lib/packaging';
+import { getStudioScent, getWaxColor, studioGlazes, studioLayers, studioPatterns, studioShapes } from '@/lib/studio';
+
+export function ProductionSheet({ orderCode, items }: { orderCode: string; items: unknown }) {
+  let lines: unknown = items;
+  if (typeof items==='string') {
+    try { lines=JSON.parse(items); }
+    catch { return null; }
+  }
+  if (!Array.isArray(lines)) return null;
+  const designs=(lines as CartItem[]).flatMap((item,index)=>{
+    const design=item?.selection;
+    if (design?.kind!=='studio') return [];
+    const layers=design.layers ?? design.scents.map(scentId=>({scentId,waxColorId:'white'}));
+    const shape=studioShapes.find(option=>option.id===(design.shape ?? 'classic'))?.name;
+    const glaze=studioGlazes.find(option=>option.id===design.glaze)?.name;
+    const motif=studioPatterns.find(option=>option.id===design.pattern)?.name;
+    const card=[
+      design.name + ' × ' + item.quantity,
+      'Dáng hũ: ' + (shape ?? design.shape),
+      'Màu men: ' + (glaze ?? design.glaze),
+      'Họa tiết: ' + (motif ?? design.pattern),
+      ...layers.map(({scentId,waxColorId},i)=>
+        (layers.length>1 ? studioLayers[i] : 'Sáp') + ': ' + (getStudioScent(scentId)?.name ?? scentId) + ' / ' + (getWaxColor(waxColorId)?.name ?? waxColorId)),
+      'Bao bì: ' + (getPackaging(design.packaging)?.name ?? design.packaging),
+      'Vị trí QR: ' + (design.qrId ? design.qrSide==='back' ? 'Mặt sau' : 'Mặt trước' : 'Không có'),
+    ];
+    return [{index,card}];
+  });
+  if (!designs.length) return null;
+  const text=['MIÊN HƯƠNG · PHIẾU THIẾT KẾ',orderCode,...designs.map(({card})=>card.join('\n'))].join('\n\n');
+  return <details className="feedback-production">
+    <summary>Phiếu thiết kế</summary>
+    {designs.map(({index,card})=><ul key={index}>{card.map(line=><li key={line}>{line}</li>)}</ul>)}
+    <a className="text-link" download={orderCode+'-thiet-ke.txt'} href={'data:text/plain;charset=utf-8,'+encodeURIComponent(text)}>Tải phiếu cho xưởng</a>
+  </details>;
+}

@@ -13,6 +13,8 @@ type Props = {
   topColor?: string;
   lid: boolean;
   qr?: string;
+  coreColors?: string[];
+  shapeScale?: number;
   qrSide: 'front' | 'back';
 };
 
@@ -26,6 +28,9 @@ type Viewer = {
   ctx: CanvasRenderingContext2D;
   controls: OrbitControls;
   camera: THREE.PerspectiveCamera;
+  vessel: THREE.Group;
+  core: THREE.Group;
+  layers: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshStandardMaterial>[];
   qr: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   render: () => void;
 };
@@ -128,7 +133,7 @@ function paintLabel(viewer: Viewer, name: string, pattern: string, ink: string) 
   viewer.render();
 }
 
-export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide }: Props) {
+export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide, coreColors, shapeScale = 1 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
   const [fallback, setFallback] = useState(false);
@@ -173,15 +178,23 @@ export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide 
     fill.position.set(3, 2, -4);
     scene.add(fill);
 
+    const vessel = new THREE.Group();
+    const core = new THREE.Group();
+    scene.add(vessel, core);
+    const layers = Array.from({length: 3}, () => new THREE.Mesh(
+      new THREE.CylinderGeometry(.817, .817, 1, 96),
+      new THREE.MeshStandardMaterial({roughness: .8}),
+    ));
+    core.add(...layers);
     const body = new THREE.MeshStandardMaterial({ roughness: .29, metalness: .09 });
     const jarProfile = [[0, .05], [.79, .05], [.86, .08], [.91, .14], [.925, .22], [.925, 1.91], [.91, 1.98], [.88, 2], [.836, 1.98], [.817, 1.94], [.817, 1.68]];
-    scene.add(new THREE.Mesh(new THREE.LatheGeometry(jarProfile.map(([x, y]) => new THREE.Vector2(x, y)), 96), body));
+    vessel.add(new THREE.Mesh(new THREE.LatheGeometry(jarProfile.map(([x, y]) => new THREE.Vector2(x, y)), 96), body));
 
     const wax = new THREE.MeshStandardMaterial({ roughness: .82 });
     const waxMesh = new THREE.Mesh(new THREE.CircleGeometry(.821, 96), wax);
     waxMesh.rotation.x = -Math.PI / 2;
     waxMesh.position.y = 1.82;
-    scene.add(waxMesh);
+    vessel.add(waxMesh);
     const wick = new THREE.Mesh(new THREE.CylinderGeometry(.014, .021, .18, 10), new THREE.MeshStandardMaterial({ color: '#3c2d25' }));
     wick.position.y = 1.902;
     scene.add(wick);
@@ -189,7 +202,7 @@ export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide 
     const cap = new THREE.Group();
     const topProfile = [[0, 1.984], [.869, 1.984], [.916, 2.015], [.924, 2.096], [.895, 2.124], [0, 2.124]];
     cap.add(new THREE.Mesh(new THREE.LatheGeometry(topProfile.map(([x, y]) => new THREE.Vector2(x, y)), 96), body));
-    scene.add(cap);
+    vessel.add(cap);
 
     const labelCanvas = document.createElement('canvas');
     labelCanvas.width = 1024;
@@ -203,11 +216,11 @@ export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide 
       new THREE.MeshBasicMaterial({ map: label, transparent: true, depthWrite: false, toneMapped: false }),
     );
     labelMesh.position.y = 1.21;
-    scene.add(labelMesh);
+    vessel.add(labelMesh);
 
-    const code = new THREE.Mesh(new THREE.PlaneGeometry(.3, .3), new THREE.MeshBasicMaterial({ toneMapped: false }));
+    const code = new THREE.Mesh(new THREE.PlaneGeometry(.52, .52), new THREE.MeshBasicMaterial({ toneMapped: false }));
     code.visible = false;
-    scene.add(code);
+    vessel.add(code);
 
     const shadowCanvas = document.createElement('canvas');
     shadowCanvas.width = shadowCanvas.height = 128;
@@ -232,7 +245,7 @@ export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide 
     };
     const observer = new ResizeObserver(resize);
     observer.observe(element);
-    viewer.current = { scene, body, wax, lid: cap, wick, label, ctx, controls, camera, qr: code, render };
+    viewer.current = { scene, body, wax, lid: cap, wick, label, ctx, controls, camera, vessel, core, layers, qr: code, render };
     resize();
     let alive = true;
     void Promise.all([
@@ -264,9 +277,21 @@ export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide 
     stage.body.color.set(color);
     stage.wax.color.set(topColor || '#e9d9bd');
     stage.lid.visible = lid;
-    stage.wick.visible = !lid;
+    stage.vessel.visible = !coreColors;
+    stage.vessel.scale.y = shapeScale;
+    stage.core.visible = !!coreColors;
+    const count = coreColors?.length || 1;
+    stage.layers.forEach((layer, index) => {
+      const tint = coreColors?.[index];
+      layer.visible = !!tint;
+      if (tint) layer.material.color.set(tint);
+      layer.scale.y = 1.74 / count;
+      layer.position.y = .08 + ((count - index - .5) * 1.74 / count);
+    });
+    stage.wick.position.y = coreColors ? 1.9 : 1.902 * shapeScale;
+    stage.wick.visible = !!coreColors || !lid;
     paintLabel(stage, name, pattern, ink);
-  }, [color, ink, name, pattern, topColor, lid, revision]);
+  }, [color, ink, name, pattern, topColor, lid, revision, coreColors, shapeScale]);
 
   useEffect(() => {
     const stage = viewer.current;
@@ -281,6 +306,8 @@ export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide 
       if (!active) return;
       const texture = new THREE.Texture(picture);
       texture.colorSpace = THREE.SRGBColorSpace;
+      texture.magFilter = THREE.NearestFilter;
+      texture.minFilter = THREE.NearestFilter;
       texture.needsUpdate = true;
       plate.material.map = texture;
       plate.material.needsUpdate = true;
@@ -313,8 +340,10 @@ export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide 
     <>
       <div className={styles.stage} ref={host} role="img" aria-label={fallback ? 'Hình minh họa nến' : 'Mô hình nến 3D, có thể xoay bằng thao tác kéo'}>
         {fallback && (
-          <div className={styles.fallbackJar} style={{ backgroundColor: color, color: ink }}>
-            <span>MIÊN HƯƠNG</span><strong>{name || 'Dệt Hương'}</strong><span>180 G</span>
+          coreColors ? <div className="feedback-core">{coreColors.map((tint,index)=><div key={index} style={{backgroundColor:tint}}/>)}</div> :
+          <div className={styles.fallbackJar} style={{ backgroundColor: color, color: ink, transform: 'scaleY('+shapeScale+')' }}>
+            <span>MIÊN HƯƠNG</span><strong>{name || 'Dệt Hương'}</strong>
+            {qr ? <div className="feedback-fallback-qr" style={{backgroundImage:'url(' + qr + ')'}}/> : <span>180 G</span>}
           </div>
         )}
       </div>

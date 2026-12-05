@@ -223,3 +223,11 @@
 @media (prefers-reduced-motion: reduce) {
   .collectionImage img, .productImage img, .storyImage img { transition: none; }
 }
+.packageBox[data-package='gift'] {
+  color: #fff5df;
+  background: linear-gradient(90deg, transparent 46%, #d5a96e 47%, #d5a96e 53%, transparent 54%), #7f283b;
+  border: 2px solid #d5a96e;
+  text-shadow: 1px 1px 3px #571227;
+  box-shadow: inset 0 0 0 4px #7f283b, .7rem .7rem 0 #241a1350;
+}
+.packageBox[data-package='gift'] span { background: #7f283b; padding-inline: .35rem; }
