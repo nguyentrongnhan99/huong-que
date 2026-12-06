@@ -7,7 +7,7 @@
 }
 
 .hero h1 { margin: 0; }
-.hero img { display: block; width: min(80vw, 450px); height: auto; margin-inline: auto; }
+.hero img { display: block; width: min(80vw, 450px); height: auto; margin-inline: auto; mix-blend-mode: multiply; }
 .hero p { margin: .8rem auto 1.5rem; max-width: 40rem; }
 .entry { text-align: center; }
 .entry h2 { scroll-margin-top: 6rem; font-size: clamp(1.5rem, 4vw, 2.3rem); }
@@ -309,10 +309,10 @@
 }
 .fallbackJar[data-dark-glaze='true'] .fallbackSticker { filter: drop-shadow(0 0 1px #F9F4E8D9); }
 .fallbackQr {
-  width: clamp(2.6rem, 8vw, 4.2rem);
-  aspect-ratio: 1;
+  display: block;
+  width: clamp(2.6rem, 6vw, 3.3rem) !important;
+  height: auto !important;
   margin-inline: auto;
-  background: center / contain no-repeat;
   image-rendering: pixelated;
 }
 .fallbackJar[data-has-qr='true'] { width: min(40%, 185px); min-height: 138px; }

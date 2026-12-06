@@ -26,13 +26,13 @@ export const studioScents = [
 ] as const;
 
 export const studioGlazes = [
-  { id: 'ivory', name: 'Trắng ngà', color: '#dfd4bd', ink: '#46584b' },
-  { id: 'straw', name: 'Vàng rơm nhạt', color: '#cfb57e', ink: '#594833' },
-  { id: 'eel', name: 'Nâu da lươn', color: '#78513e', ink: '#f0d3a1' },
-  { id: 'betel', name: 'Nâu đỏ trầu', color: '#7A2E1E', ink: '#efd5aa' },
-  { id: 'moss', name: 'Xanh rêu', color: '#586647', ink: '#ebd3a5' },
-  { id: 'celadon', name: 'Xanh men ngọc', color: '#A9BFA0', ink: '#314d47' },
-  { id: 'cobalt', name: 'Lam cổ trên men ngà', color: '#e4dfcd', ink: '#1F3A6E' },
+  { id: 'ivory', name: 'Trắng ngà', color: '#dfd4bd', ink: '#46584b', qr: { ink: '#3c493b', ground: '#cec4ae' } },
+  { id: 'straw', name: 'Vàng rơm nhạt', color: '#cfb57e', ink: '#594833', qr: { ink: '#4c3a25', ground: '#d8c293' } },
+  { id: 'eel', name: 'Nâu da lươn', color: '#78513e', ink: '#f0d3a1', qr: { ink: '#3f2920', ground: '#ccb29c' } },
+  { id: 'betel', name: 'Nâu đỏ trầu', color: '#7A2E1E', ink: '#efd5aa', qr: { ink: '#50271f', ground: '#d7b2a3' } },
+  { id: 'moss', name: 'Xanh rêu', color: '#586647', ink: '#ebd3a5', qr: { ink: '#333e2d', ground: '#bfc4a7' } },
+  { id: 'celadon', name: 'Xanh men ngọc', color: '#A9BFA0', ink: '#314d47', qr: { ink: '#2e483c', ground: '#becaae' } },
+  { id: 'cobalt', name: 'Lam cổ trên men ngà', color: '#e4dfcd', ink: '#1F3A6E', qr: { ink: '#263e62', ground: '#d2cbbb' } },
 ] as const;
 
 export const studioShapes = [

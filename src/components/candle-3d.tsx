@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { QRCodeCanvas } from 'qrcode.react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import styles from './memory-studio.module.css';
@@ -15,6 +16,7 @@ type Props = {
   topColor?: string;
   lid: boolean;
   qr?: string;
+  qrPalette: { ink: string; ground: string };
   coreColors?: string[];
   qrSide: 'front' | 'back';
 };
@@ -32,7 +34,7 @@ type Viewer = {
   vessel: THREE.Group;
   core: THREE.Group;
   layers: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshStandardMaterial>[];
-  qr: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  qr: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>;
   render: () => void;
 };
 
@@ -150,8 +152,10 @@ function paintLabel(viewer: Viewer, name: string, pattern: string, ink: string, 
 }
 
 const overviewMinimum = 4.8;
-const scanDistance = 2.55;
-const qrHeight = (side: Props['qrSide']) => side === 'back' ? .98 : .41;
+const scanDistance = 2.15;
+const qrSize = .50;
+const qrRadius = .929;
+const qrHeight = (side: Props['qrSide']) => side === 'back' ? .98 : .47;
 
 function resetView(stage: Viewer) {
   stage.controls.minDistance = overviewMinimum;
@@ -169,9 +173,10 @@ function aimAtQr(stage: Viewer, side: Props['qrSide'], closeup = false) {
   stage.render();
 }
 
-export function Candle3D({ color, ink, pattern, sticker, patternName, name, topColor, lid, qr, qrSide, coreColors }: Props) {
+export function Candle3D({ color, ink, pattern, sticker, patternName, name, topColor, lid, qr, qrPalette, qrSide, coreColors }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
+  const qrCanvas = useRef<HTMLCanvasElement>(null);
   const [fallback, setFallback] = useState(false);
   const [revision, setRevision] = useState(0);
   const [loadedSticker, setLoadedSticker] = useState<{ src: string; image: HTMLImageElement }>();
@@ -256,7 +261,11 @@ export function Candle3D({ color, ink, pattern, sticker, patternName, name, topC
     labelMesh.position.y = 1.21;
     vessel.add(labelMesh);
 
-    const code = new THREE.Mesh(new THREE.PlaneGeometry(.68, .68), new THREE.MeshBasicMaterial({ toneMapped: false }));
+    const qrArc = qrSize / qrRadius;
+    const code = new THREE.Mesh(
+      new THREE.CylinderGeometry(qrRadius, qrRadius, qrSize, 32, 1, true, -qrArc / 2, qrArc),
+      new THREE.MeshBasicMaterial({ toneMapped: false }),
+    );
     code.visible = false;
     vessel.add(code);
 
@@ -341,38 +350,39 @@ export function Candle3D({ color, ink, pattern, sticker, patternName, name, topC
   useEffect(() => {
     const stage = viewer.current;
     if (!stage) return;
-    const plate = stage.qr;
-    plate.visible = false;
-    stage.render();
     if (!qr) {
       if (stage.controls.minDistance === scanDistance) resetView(stage);
       return;
     }
-    let active = true;
-    const picture = new Image();
-    picture.onload = () => {
-      if (!active) return;
-      const texture = new THREE.Texture(picture);
+    stage.qr.rotation.y = qrSide === 'back' ? Math.PI : 0;
+    stage.qr.position.y = qrHeight(qrSide);
+    aimAtQr(stage, qrSide, stage.controls.minDistance === scanDistance);
+  }, [qr, qrSide]);
+
+  useEffect(() => {
+    const stage = viewer.current;
+    const canvas = qrCanvas.current;
+    if (!stage || !qr || !canvas) return;
+    const plate = stage.qr;
+    let texture: THREE.CanvasTexture | undefined;
+    const frame = requestAnimationFrame(() => {
+      texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.magFilter = THREE.NearestFilter;
       texture.minFilter = THREE.NearestFilter;
-      texture.needsUpdate = true;
       plate.material.map = texture;
       plate.material.needsUpdate = true;
-      plate.rotation.y = qrSide === 'back' ? Math.PI : 0;
-      plate.position.set(0, qrHeight(qrSide), qrSide === 'back' ? -.933 : .933);
       plate.visible = true;
-      aimAtQr(stage, qrSide, stage.controls.minDistance === scanDistance);
-    };
-    picture.src = qr;
+      stage.render();
+    });
     return () => {
-      active = false;
-      picture.onload = null;
-      plate.material.map?.dispose();
+      cancelAnimationFrame(frame);
+      texture?.dispose();
       plate.material.map = null;
       plate.visible = false;
+      if (viewer.current === stage) stage.render();
     };
-  }, [qr, qrSide]);
+  }, [qr, qrPalette]);
 
   function rotate(delta: number) {
     const stage = viewer.current;
@@ -384,6 +394,9 @@ export function Candle3D({ color, ink, pattern, sticker, patternName, name, topC
     stage.render();
   }
 
+  const qrArtwork = qr && <QRCodeCanvas ref={qrCanvas} className={styles.fallbackQr} size={336} value={qr}
+    marginSize={4} fgColor={qrPalette.ink} bgColor={qrPalette.ground} aria-hidden="true"/>;
+
   return (
     <>
       <div className={styles.stage} ref={host} role="img" aria-label={fallback ? 'Hình minh họa nến' : 'Mô hình nến 3D, có thể xoay bằng thao tác kéo'}>
@@ -392,10 +405,11 @@ export function Candle3D({ color, ink, pattern, sticker, patternName, name, topC
           <div className={styles.fallbackJar} style={{ backgroundColor: color, color: ink }} data-has-qr={!!qr} data-dark-glaze={darkGlaze}>
             <span>MIÊN HƯƠNG</span><strong>{name || 'Dệt Hương'}</strong>
             {sticker ? <div className={styles.fallbackSticker} style={{backgroundImage:`url(${sticker})`}} role="img" aria-label={patternName}/> : <span>{pattern === 'plain' ? '180 G' : patternName}</span>}
-            {qr && <div className={styles.fallbackQr} style={{backgroundImage:`url(${qr})`}}/>}
+            {qrArtwork}
           </div>
         )}
       </div>
+      {!fallback && qrArtwork && <div hidden>{qrArtwork}</div>}
       {!fallback && (
         <div className={styles.viewControls} aria-label="Điều khiển mô hình">
           <button type="button" className="option" onClick={() => rotate(-Math.PI / 4)}>Xoay trái</button>

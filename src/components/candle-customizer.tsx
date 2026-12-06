@@ -305,7 +305,7 @@ function Studio({ scent, edit }: { scent: string; edit?: CartItem }) {
         <Candle3D color={glaze.color} ink={glaze.ink} pattern={design.pattern} patternName={pattern?.name} sticker={pattern?.image} name={name}
           topColor={getWaxColor(design.layers[0].waxColorId)?.hex} lid={lid}
           coreColors={step===0 ? design.layers.map(layer=>getWaxColor(layer.waxColorId)?.hex ?? '#FAF8F2') : undefined}
-          qr={step>0 && qrImage?.url===memoryUrl ? qrImage?.data : undefined} qrSide={design.qrSide}/>
+          qr={step>0 ? memoryUrl : undefined} qrPalette={glaze.qr} qrSide={design.qrSide}/>
         {step===0 ? <WaxLayers layers={design.layers}/> : <button type="button" className="option" onClick={()=>setLid(!lid)}>{lid?'Mở nắp xem mặt sáp':'Đậy nắp'}</button>}
         {activeMemory && step>0 && <details className={styles.qrBox}>
           <summary>Mở mã QR để quét</summary>
