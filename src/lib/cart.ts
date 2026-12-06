@@ -1,5 +1,5 @@
 import { pricing } from './pricing';
-import { getPackaging } from './packaging';
+import { getPackaging, signaturePackagingId } from './packaging';
 import { getProduct, type SignatureProduct } from './mien-huong';
 import type { StickerPlacement, StudioQrPlacement, WaxLayer } from './studio';
 
@@ -20,12 +20,12 @@ export type CartItem = {
 };
 
 export function readyCandleItem(product: SignatureProduct, packagingId = 'standard', candleName?: string) {
-  const packaging = getPackaging(product.packaging.includes(packagingId) ? packagingId : 'standard')!;
+  const packaging = getPackaging(signaturePackagingId(packagingId))!;
   const label = candleName?.trim() || undefined;
   return {
     id: 'signature-' + product.slug + '-' + packaging.id,
     name: product.name, image: product.image, price: product.price + packaging.price,
-    detail: [product.weight + ' g', packaging.name, label && 'Tên nến: ' + label].filter(Boolean).join(' · '),
+    detail: [product.weight + 'g', packaging.name, label && 'Tên nến: ' + label].filter(Boolean).join(' · '),
     selection: { kind: 'signature' as const, slug: product.slug, packaging: packaging.id, candleName: label },
   };
 }
@@ -48,15 +48,15 @@ export function parseCart(snapshot: string): CartItem[] {
       if (!selection || !['signature', 'discovery', 'studio'].includes(selection.kind)) return item;
       if (selection.kind === 'signature') {
         const product = getProduct(selection.slug);
-        const packaging = getPackaging(product?.packaging.includes(selection.packaging) ? selection.packaging : 'standard');
+        const packaging = getPackaging(signaturePackagingId(selection.packaging));
         if (product && packaging) return {
           ...item, price: product.price + packaging.price, priceVersion: pricing.version,
-          detail: [product.weight + ' g', packaging.name, selection.candleName && 'Tên nến: ' + selection.candleName].filter(Boolean).join(' · '),
+          detail: [product.weight + 'g', packaging.name, selection.candleName && 'Tên nến: ' + selection.candleName].filter(Boolean).join(' · '),
           selection: {kind:'signature',slug:product.slug,packaging:packaging.id,candleName:selection.candleName},
         };
       }
       const price = pricing[selection.kind] + (selection.kind === 'discovery' ? 0 : getPackaging(selection.packaging)?.price ?? 0);
-      return { ...item, price, priceVersion: pricing.version };
+      return { ...item, detail: typeof item.detail === 'string' ? item.detail.replace(/(\d)[ \u00a0\u202f]+g\b/g, '$1g') : item.detail, price, priceVersion: pricing.version };
     }) : [];
   } catch {
     return [];

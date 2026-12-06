@@ -31,7 +31,7 @@ export default async function CollectionPage({ params }: PageProps) {
         <div className={styles.collectionHeroCopy}><span className={styles.kicker}>Gửi Hương · Bộ sưu tập</span><h1>{collection.name}</h1><p className={styles.heroConcept}>{collection.concept}</p><p>{collection.description}</p><p className={styles.keywords}>{collection.emotions}</p></div>
       </section>
       <section className="container section" aria-labelledby="collection-candles">
-        <header className="section-head"><div><span className="eyebrow-light">{items.length} câu chuyện · 180 g</span><h2 id="collection-candles">Nến trong bộ sưu tập</h2></div></header>
+        <header className="section-head"><div><span className="eyebrow-light">{items.length} câu chuyện · 180g</span><h2 id="collection-candles">Nến trong bộ sưu tập</h2></div></header>
         <ShopCatalog products={items} />
       </section>
       <section className="container section" aria-labelledby="other-collections">

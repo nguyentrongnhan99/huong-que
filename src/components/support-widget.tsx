@@ -6,7 +6,7 @@ import { Mail, MessageCircle, X } from 'lucide-react';
 import { normalizeScentText } from '@/lib/scent-profile';
 
 const answers = [
-  { label: 'Mua bộ thử', terms: /bo thu|89|cham huong|sample/, answer: 'Chạm Hương gồm ba nến sáp trắng 20 g với ba mùi bạn chọn, giá 89.000 ₫.', href: '/cham-huong' },
+  { label: 'Mua bộ thử', terms: /bo thu|89|cham huong|sample/, answer: 'Chạm Hương gồm ba nến sáp trắng 20g với ba mùi bạn chọn, giá 89.000 ₫.', href: '/cham-huong' },
   { label: 'Tự thiết kế nến', terms: /det huong|thiet ke|ghi am|thu am|qr|sap|tang|lop/, answer: 'Dệt Hương cho phép chọn 1–3 lớp sáp, màu men, họa tiết và ghi âm lời nhắn qua QR.', href: '/studio' },
   { label: 'Tìm đơn hàng', terms: /don|giao|ship|thanh toan/, answer: 'Bạn có thể nhập mã đơn và email đã đặt hàng để xem trạng thái.', href: '/orders/track' },
   { label: 'Chăm sóc nến', terms: /cham soc|dot|thap|bac|bao quan/, answer: 'Tỉa bấc còn khoảng 0,6 cm trước khi thắp. Đặt nến trên bề mặt chịu nhiệt và quan sát trong suốt thời gian đốt.', href: '/faq' },

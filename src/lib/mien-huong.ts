@@ -85,15 +85,14 @@ type ProductEntry = Omit<SignatureProduct, 'line' | 'weight' | 'images' | 'image
   mini?: boolean;
   available?: boolean;
   vessel?: string;
-  gift?: string[];
 };
 
-function signature({ vessel = photo.candle, gift = [], mini = true, available = true, ...entry }: ProductEntry): SignatureProduct {
+function signature({ vessel = photo.candle, mini = true, available = true, ...entry }: ProductEntry): SignatureProduct {
   return {
     ...entry, line: 'signature', weight: 180, available, mini,
     image: vessel,
     images: [{ src: vessel, alt: 'Nến ' + entry.name, kind: 'vessel' }],
-    packaging: ['standard', 'gift', ...gift.filter(id => id !== 'popup')],
+    packaging: ['standard', 'gift'],
     storyUrl: `/stories/${entry.slug}`,
   };
 }
@@ -106,37 +105,37 @@ export const products: SignatureProduct[] = [
   collectionCandle({
     slug: 'huong-toc-nguoi-thuong', name: 'Hương tóc người thương', collection: 'nep-nha-xua', price: pricing.signature, scent: 'Bồ kết', mini: true,
     meaning: 'Sự chăm sóc thầm lặng của người thân; cảm giác được thương, được che chở.',
-    jarColor: 'Nâu da lươn', jarPattern: 'Hoa bưởi', gift: ['house'],
+    jarColor: 'Nâu da lươn', jarPattern: 'Hoa bưởi',
   }),
   collectionCandle({
     slug: 'tram-thom-nep-nha', name: 'Trầm thơm nếp nhà', collection: 'nep-nha-xua', price: pricing.signature, scent: 'Trầm hương', mini: true,
     meaning: 'Sự gắn kết gia đình, lòng biết ơn tổ tiên và sự tĩnh tại.',
-    jarColor: 'Nâu đỏ trầu', jarPattern: 'Ấm trà', gift: ['house'],
+    jarColor: 'Nâu đỏ trầu', jarPattern: 'Ấm trà',
   }),
   collectionCandle({
     slug: 'tra-man', name: 'Trà mạn', collection: 'nep-nha-xua', price: pricing.signature, scent: 'Trà xanh', mini: true,
     meaning: 'Sự chậm rãi, tỉnh táo và những khoảnh khắc ngồi bên nhau.',
-    jarColor: 'Xanh men ngọc', jarPattern: 'Ấm trà', gift: ['house'],
+    jarColor: 'Xanh men ngọc', jarPattern: 'Ấm trà',
   }),
   collectionCandle({
     slug: 'vet-nang-hien-nha', name: 'Vệt nắng hiên nhà', collection: 'nep-nha-xua', price: pricing.signature, scent: 'Cotton và gỗ',
     meaning: 'Sự ấm áp, sạch sẽ và an yên của mái nhà.',
-    jarColor: 'Vàng rơm nhạt', jarPattern: 'Cánh diều', gift: ['house'],
+    jarColor: 'Vàng rơm nhạt', jarPattern: 'Cánh diều',
   }),
   collectionCandle({
     slug: 'loc-xuan', name: 'Lộc xuân', collection: 'huong-nien', price: pricing.signature, scent: 'Hoa bưởi', mini: true,
     meaning: 'Khởi đầu mới, hy vọng và sự tươi mới.',
-    jarColor: 'Xanh men ngọc', jarPattern: 'Hoa bưởi', gift: ['popup'],
+    jarColor: 'Xanh men ngọc', jarPattern: 'Hoa bưởi',
   }),
   collectionCandle({
     slug: 'ha-sang', name: 'Hạ sang', collection: 'huong-nien', price: pricing.signature, scent: 'Hoa sen', mini: true,
     meaning: 'Sự thanh mát, thư thái và tuổi thơ nghỉ hè.',
-    jarColor: 'Trắng ngà vẽ lam', jarPattern: 'Hoa sen', gift: ['popup'],
+    jarColor: 'Trắng ngà vẽ lam', jarPattern: 'Hoa sen',
   }),
   collectionCandle({
     slug: 'thu-chom', name: 'Thu chớm', collection: 'huong-nien', price: pricing.signature, scent: 'Cốm non', mini: true,
     meaning: 'Sự dịu dàng, hoài niệm và những điều giản dị của mùa thu.',
-    jarColor: 'Xanh rêu', jarPattern: 'Bông lúa', gift: ['popup'],
+    jarColor: 'Xanh rêu', jarPattern: 'Bông lúa',
   }),
   collectionCandle({
     slug: 'dong-ve', name: 'Đông về', collection: 'huong-nien', price: pricing.signature, scent: 'Gỗ thông',
@@ -146,42 +145,42 @@ export const products: SignatureProduct[] = [
   collectionCandle({
     slug: 'ganh-hoa-qua-ngo', name: 'Gánh hoa qua ngõ', collection: 'pho-thi', price: pricing.signature, scent: 'Hoa ly và hoa cúc',
     meaning: 'Nét đẹp bình dị của phố thị và những niềm vui nhỏ mỗi ngày.',
-    jarColor: 'Trắng ngà vẽ lam', jarPattern: 'Hoa cúc', gift: ['shutters'],
+    jarColor: 'Trắng ngà vẽ lam', jarPattern: 'Hoa cúc',
   }),
   collectionCandle({
     slug: 'huong-goc-pho', name: 'Hương góc phố', collection: 'pho-thi', price: pricing.signature, scent: 'Cà phê', mini: true,
     meaning: 'Nhịp sống thành phố và những phút chậm lại giữa bộn bề.',
-    jarColor: 'Nâu da lươn', jarPattern: 'Xe đạp', gift: ['shutters'],
+    jarColor: 'Nâu da lươn', jarPattern: 'Xe đạp',
   }),
   collectionCandle({
     slug: 'hoa-sua-goi-thu', name: 'Hoa sữa gọi thu', collection: 'pho-thi', price: pricing.signature, scent: 'Hoa sữa', mini: true,
     meaning: 'Hoài niệm, nỗi nhớ và sự dịu dàng của mùa thu phố thị.',
-    jarColor: 'Trắng ngà', jarPattern: 'Hoa sữa', gift: ['shutters'],
+    jarColor: 'Trắng ngà', jarPattern: 'Hoa sữa',
   }),
   collectionCandle({
     slug: 'dao-hong-don-xuan', name: 'Đào hồng đón xuân', collection: 'tet-sum-vay', price: pricing.signature, scent: 'Hoa đào',
     meaning: 'Niềm háo hức đón Tết và hơi thở đầu tiên của mùa xuân.',
-    jarColor: 'Nâu đỏ trầu', jarPattern: 'Chim én', gift: ['octagon'],
+    jarColor: 'Nâu đỏ trầu', jarPattern: 'Chim én',
   }),
   collectionCandle({
     slug: 'mai-ve-truoc-ngo', name: 'Mai về trước ngõ', collection: 'tet-sum-vay', price: pricing.signature, scent: 'Hoa mai',
     meaning: 'Sự sung túc, khởi đầu tươi sáng và niềm vui ngày Tết.',
-    jarColor: 'Vàng rơm nhạt', jarPattern: 'Chim én', gift: ['octagon'],
+    jarColor: 'Vàng rơm nhạt', jarPattern: 'Chim én',
   }),
   collectionCandle({
     slug: 'cho-hoa-ngay-tet', name: 'Chợ hoa ngày Tết', collection: 'tet-sum-vay', price: pricing.signature, scent: 'Cúc vàng và lay ơn',
     meaning: 'Không khí náo nức chuẩn bị Tết và niềm vui đi chợ hoa cùng gia đình.',
-    jarColor: 'Nâu đỏ trầu', jarPattern: 'Hoa cúc', gift: ['octagon'],
+    jarColor: 'Nâu đỏ trầu', jarPattern: 'Hoa cúc',
   }),
   collectionCandle({
     slug: 'phut-giao-thoi', name: 'Phút giao thời', collection: 'tet-sum-vay', price: pricing.signature, scent: 'Trầm và quế',
     meaning: 'Sự sum vầy, bồi hồi và lời cầu mong một năm mới an lành.',
-    jarColor: 'Nâu đỏ trầu', jarPattern: 'Bông lúa', gift: ['octagon'],
+    jarColor: 'Nâu đỏ trầu', jarPattern: 'Bông lúa',
   }),
   collectionCandle({
     slug: 'som-mung-mot', name: 'Sớm mùng một', collection: 'tet-sum-vay', price: pricing.signature, scent: 'Trà sen', mini: true,
     meaning: 'Khởi đầu mới, sự thanh khiết và lời chúc bình an.',
-    jarColor: 'Trắng ngà vẽ lam', jarPattern: 'Hoa sen', gift: ['octagon'],
+    jarColor: 'Trắng ngà vẽ lam', jarPattern: 'Hoa sen',
   }),
 ];
 
@@ -226,7 +225,7 @@ function originalCandle([slug, name, jarColor]: Original, vessel: string) {
 
 export const originalProducts = originals.map(entry => originalCandle(entry, catalogImage(entry[0])));
 export const listedProducts = [...originalProducts, ...products];
-// Keep older 180 g URLs, kit scent identifiers and saved cart lines resolvable.
+// Keep older 180g URLs, kit scent identifiers and saved cart lines resolvable.
 export const allProducts = [
   ...originalProducts,
   ...legacyOriginals.map(entry => originalCandle(entry, entry[0] === 'ca-phe' ? photo.candleDetail : photo.candle)),

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { formatPrice } from '@/lib/data';
 import { orderStatus, type OrderSummary } from '@/lib/order-status';
+import { qrPaymentMethod } from '@/lib/demo-checkout';
 
 export function OrderTracking({ code }: { code: string }) {
   const [order, setOrder] = useState<OrderSummary>();
@@ -40,9 +41,9 @@ export function OrderTracking({ code }: { code: string }) {
       </form>
       {message && <p className="notice" role="alert">{message}</p>}
       {order && <div className="receipt-details" role="status">
-        <h2>{orderStatus[order.status] || order.status}</h2><p>Mã đơn {order.order_code}</p>
-        {order.payment_method && <p>Thanh toán thử nghiệm · {order.payment_method}</p>}
-        <p>Trạng thái giao hàng mô phỏng · {order.status === 'paid' ? 'Chờ chuẩn bị' : orderStatus[order.status] || order.status}</p>
+        <h2>{order.payment_method === qrPaymentMethod && order.status === 'processing' ? 'Đã tiếp nhận' : orderStatus[order.status] || order.status}</h2><p>Mã đơn {order.order_code}</p>
+        {order.payment_method === qrPaymentMethod && <p>{qrPaymentMethod} · {order.status === 'paid' ? 'Đã xác nhận' : 'Chưa xác nhận'}</p>}
+        <p>Trạng thái đơn hàng · {['paid', 'processing'].includes(order.status) ? 'Chờ chuẩn bị' : orderStatus[order.status] || order.status}</p>
         <p>Ngày nhận mong muốn {order.delivery_date.split('-').reverse().join('/')}</p>
         <strong>{formatPrice(Number(order.total_amount))}</strong>
       </div>}

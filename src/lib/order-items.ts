@@ -2,7 +2,7 @@ import type { CartItem, CartSelection } from '@/lib/cart';
 import { imageUrl } from '@/lib/data';
 import { discoveryPrice } from '@/lib/discovery';
 import { getProduct } from '@/lib/mien-huong';
-import { getPackaging } from '@/lib/packaging';
+import { getPackaging, signaturePackagingId } from '@/lib/packaging';
 import { getStudioPackageVariant, getStudioPattern, getStudioPrice, getStudioScent, getWaxColor, isStudioMotif, isStudioRecipe, normalizeStickerPlacement, studioGlazes, studioShapes } from '@/lib/studio';
 import { pricing } from '@/lib/pricing';
 
@@ -20,14 +20,14 @@ export function canonicalItem(input: unknown): CartItem {
 
   if (choice.kind === 'signature') {
     const product = getProduct(choice.slug);
-    const packaging = getPackaging(choice.packaging);
-    if (!product?.available || !packaging || !product.packaging.includes(packaging.id)) return invalid();
+    const packaging = getPackaging(signaturePackagingId(choice.packaging));
+    if (!product?.available || !packaging || !getPackaging(choice.packaging)) return invalid();
     const candleName = typeof choice.candleName === 'string' ? choice.candleName.trim().slice(0,30) : '';
     return {
       id: typeof item.id === 'string' ? item.id.slice(0,120) : 'signature-' + product.slug + '-' + packaging.id,
       name: product.name, price: product.price + packaging.price, quantity,
       image: product.image,
-      detail: ['180 g', packaging.name, candleName && 'Tên nến: ' + candleName].filter(Boolean).join(' · '),
+      detail: ['180g', packaging.name, candleName && 'Tên nến: ' + candleName].filter(Boolean).join(' · '),
       priceVersion: pricing.version,
       selection: { kind: 'signature', slug: product.slug, packaging: packaging.id, candleName: candleName || undefined },
     };
@@ -42,7 +42,7 @@ export function canonicalItem(input: unknown): CartItem {
     return {
       id: 'discovery-' + [...choice.scents].sort().join('-'),
       name: 'Chạm Hương', price: discoveryPrice, quantity, image: scents[0].image,
-      detail: '3 nến × 20 g · ' + scents.map(scent => scent.name).join(' · '),
+      detail: '3 nến × 20g · ' + scents.map(scent => scent.name).join(' · '),
       priceVersion:pricing.version, selection: { kind: 'discovery', scents: choice.scents },
     };
   }

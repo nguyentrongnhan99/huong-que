@@ -88,7 +88,7 @@ function ProductPurchase({product,item}:{product:SignatureProduct;item?:CartItem
           {collection && <Link className={styles.kicker} href={`/collections/${collection.slug}`}>{collection.name} · Gửi Hương</Link>}
           <h1>{product.name}</h1>
           <p className={styles.storyIntro}>{product.description}</p>
-          <div className={styles.detailPrice}><strong>{formatPrice(unitPrice)}</strong><span>{product.weight} g · Sáp trắng</span></div>
+          <div className={styles.detailPrice}><strong>{formatPrice(unitPrice)}</strong><span>{product.weight}g · Sáp trắng</span></div>
           <p>{profile.family} · Độ đậm {intensityLabels[profile.intensity].toLowerCase()}</p>
           <p className="feedback-stock">{product.available ? 'Còn hàng' : 'Hết hàng'}</p><p>Men {product.jarColor.toLocaleLowerCase('vi')}, họa tiết {product.jarPattern.toLocaleLowerCase('vi')}.</p>
           <fieldset className={styles.packageOptions}>

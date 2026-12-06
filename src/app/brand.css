@@ -103,13 +103,19 @@ blockquote { font-family: var(--serif); }
 .mh-contact-form { scroll-margin-top: 6.5rem; }
 .mh-contact-form fieldset { min-width: 0; display: grid; gap: .75rem; }
 .mh-contact-form button { justify-self: start; }
-.checkout-methods { display: grid; gap: .55rem; }
 .checkout-fields { min-width: 0; }
-.checkout-methods legend { padding-bottom: .4rem; font-weight: 600; }
-.checkout-methods label { display: flex; align-items: start; gap: .6rem; padding: .65rem; border: 1px solid var(--brand-line); border-radius: 8px; }
-.checkout-methods label:has(input:checked) { background: var(--brand-ivory); border-color: var(--brand-moss); }
-.checkout-methods input { margin-top: .35rem; accent-color: var(--brand-moss); }
-.checkout-methods small { display: block; margin-top: .1rem; }
+.checkout-progress { display: flex; justify-content: center; flex-wrap: wrap; gap: .7rem 1.4rem; margin-bottom: 1.5rem; color: var(--brand-wood); }
+.checkout-progress [aria-current] { color: var(--brand-burgundy); font-weight: 600; }
+.checkout-qr { display: grid; justify-items: center; gap: .3rem; margin-block: .75rem; text-align: center; }
+.checkout-qr svg { width: min(100%, 224px); height: auto; margin-bottom: .65rem; border: 1px solid var(--brand-line); border-radius: 8px; }
+.checkout-qr > strong { font: 600 1.6rem var(--serif); color: var(--brand-moss); }
+.checkout-reference { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .7rem; padding: .9rem; border-radius: 10px; background: var(--brand-ivory); }
+.checkout-reference > strong, .checkout-reference small { flex-basis: 100%; }
+.checkout-reference code { overflow-wrap: anywhere; font-size: .82rem; user-select: all; }
+.checkout-lines { display: grid; gap: .75rem; margin-block: .85rem; }
+.checkout-lines li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .65rem; font-size: .84rem; }
+.checkout-lines li img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; }
+.checkout-lines li span { display: block; color: var(--brand-wood); }
 @media (max-width: 580px) { .mh-faq-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .feedback-product-tabs details, .feedback-english section { border-color: var(--brand-line); }
 .feedback-support { right: max(.85rem, env(safe-area-inset-right)); bottom: max(.85rem, env(safe-area-inset-bottom)); z-index: 25; }

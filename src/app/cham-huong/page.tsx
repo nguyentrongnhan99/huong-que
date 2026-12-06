@@ -21,7 +21,7 @@ export default async function DiscoveryPage({ searchParams }: { searchParams: Pr
       <div className={`container ${styles.content}`}>
         <Image className={styles.wordmark} src="/mien-huong/brand/cham-wordmark.webp" alt="Chạm Hương" width={760} height={196} unoptimized />
         <h1 id="discovery-heading">Chưa biết bắt đầu từ mùi hương nào?</h1>
-        <p>Ba cây nến sáp trắng 20 g, ba mùi hương để bạn khám phá.</p>
+        <p>Ba cây nến sáp trắng 20g, ba mùi hương để bạn khám phá.</p>
         <a className="btn" href="#chon-mui">Khám phá ngay</a>
       </div>
     </section>

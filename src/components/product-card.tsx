@@ -30,7 +30,7 @@ export function ProductCard({ product }: { product: SignatureProduct }) {
         <span className={styles.imageNote}>Ảnh minh họa</span>
       </Link>
       <div className={styles.productInfo}>
-        <p className={styles.kicker}>{collection?.name ?? 'Hương nguyên bản'} · {product.weight} g</p>
+        <p className={styles.kicker}>{collection?.name ?? 'Hương nguyên bản'} · {product.weight}g</p>
         <h3><Link href={`/product/${product.slug}`}>{product.name}</Link></h3>
         <p className={styles.description}>{product.description}</p>
         <div className={styles.priceRow}>

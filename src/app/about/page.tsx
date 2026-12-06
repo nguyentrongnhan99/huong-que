@@ -8,7 +8,7 @@ import { studioGlazes } from '@/lib/studio';
 
 export const metadata: Metadata = {
   title: 'Về Miên Hương',
-  description: 'Gìn giữ hồn Việt qua từng tầng hương, thắp sáng ký ức trong từng ngọn nến.',
+  description: 'Gìn giữ hồn Việt qua từng tầng hương, thắp sáng ký ức trong từng ngọn nến',
 };
 
 const brandStory = [
@@ -29,7 +29,7 @@ const values = [
 export default function About() {
   return (
     <>
-      <BrandHero><p>Gìn giữ hồn Việt qua từng tầng hương, thắp sáng ký ức trong từng ngọn nến.</p></BrandHero>
+      <BrandHero><p>Gìn giữ hồn Việt qua từng tầng hương, thắp sáng ký ức trong từng ngọn nến</p></BrandHero>
 
       <section id="cau-chuyen-thuong-hieu" className={`${styles.section} ${styles.surface} ${styles.brandStory}`} aria-labelledby="about-story">
         <div className={`${styles.shell} ${styles.split} ${styles.longSplit}`} data-brand-reveal>
@@ -61,7 +61,7 @@ export default function About() {
         <div className={styles.visionPanel} data-brand-reveal>
           <p className="mh-overline">Tầm nhìn</p>
           <h2 id="about-vision" className={styles.visionTitle}>Để Hồn Việt Mãi Tỏa Hương</h2>
-          <p>Miên Hương mong một ngày những mùi hương mộc mạc sẽ không chỉ nằm trong ký ức mỗi người mà còn hiện diện thực tế trong từng góc nhà, trên bàn làm việc và theo chân người Việt đi khắp mọi miền. Chúng mình hướng tới trở thành cái tên quen thuộc mỗi khi ai đó muốn tìm lại một chút bình yên mang hồn Việt, hay giữ gìn một kỷ niệm thân thương cho riêng mình. Qua từng chiếc hũ gốm nhỏ bé ấy, chúng mình kỳ vọng vẻ đẹp của quê hương Việt Nam sẽ từng bước được lan tỏa và trân quý ở khắp nơi trên thế giới.</p>
+          <p className={styles.visionText}>Miên Hương mong một ngày những mùi hương mộc mạc sẽ không chỉ nằm trong ký ức mỗi người mà còn hiện diện thực tế trong từng góc nhà, trên bàn làm việc và theo chân người Việt đi khắp mọi miền. Chúng mình hướng tới trở thành cái tên quen thuộc mỗi khi ai đó muốn tìm lại một chút bình yên mang hồn Việt, hay giữ gìn một kỷ niệm thân thương cho riêng mình. Qua từng chiếc hũ gốm nhỏ bé ấy, chúng mình kỳ vọng vẻ đẹp của quê hương Việt Nam sẽ từng bước được lan tỏa và trân quý ở khắp nơi trên <span className={styles.keepTogether}>thế giới.</span></p>
         </div>
       </section>
 
@@ -74,7 +74,7 @@ export default function About() {
           </header>
           <ul className={styles.valuesGrid}>
             {values.map(({ Icon, title, copy }) => (
-              <li key={title}><Icon size={24} strokeWidth={1.5} aria-hidden="true" /><h3>{title}</h3><p>{copy}</p></li>
+              <li key={title}><Icon size={24} strokeWidth={1.5} aria-hidden="true" /><h3>{title}</h3><p>{copy.replace(/ (?=\S+$)/, '\u00a0')}</p></li>
             ))}
           </ul>
         </div>

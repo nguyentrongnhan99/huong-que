@@ -66,6 +66,9 @@
 .visionPanel { width: min(calc(100% - 44px), 820px); margin-inline: auto; padding: clamp(25px, 5.5vw, 72px); background: color-mix(in srgb, var(--brand-porcelain), transparent 6%); border: 1px solid var(--brand-line); border-radius: 20px; }
 .visionPanel p:not(:global(.mh-overline)) { max-width: 62ch; margin-inline: auto; }
 .visionPanel .visionTitle { font-size: clamp(1.65rem, 5vw, 3.05rem); }
+.visionPanel p.visionText, .valuesGrid p { text-align: justify; text-wrap: pretty; }
+.visionPanel p.visionText { max-width: 69ch; }
+.keepTogether { white-space: nowrap; }
 .coreValues header { margin: 0 auto 2rem; }
 .valuesGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .valuesGrid li { background: var(--brand-porcelain); border: 1px solid var(--brand-line); border-radius: 16px; padding: clamp(14px, 1.7vw, 26px); }

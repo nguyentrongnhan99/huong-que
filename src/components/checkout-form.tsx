@@ -4,11 +4,12 @@ import Link from 'next/link';
 import { useState, useRef, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
+import { StoreImage } from '@/components/store-image';
 import { getCart, saveCart } from '@/lib/cart';
 import { useCart } from '@/lib/use-cart';
 import { formatPrice } from '@/lib/data';
 import { getShipping, shippingOptions } from '@/lib/pricing';
-import { demoPaymentMethods, getDemoPaymentMethod, type CheckoutQuote } from '@/lib/demo-checkout';
+import type { CheckoutQuote } from '@/lib/demo-checkout';
 import { demoEvent } from '@/lib/demo-events';
 
 export const receiptKey = 'mien-huong-latest-order';
@@ -33,9 +34,9 @@ export function CheckoutForm({ date }: { date: string }) {
 
 function CheckoutFields({ date, items }: { date: string; items: NonNullable<ReturnType<typeof useCart>> }) {
   const [values, setValues] = useState(() => restoreFields(date));
-  const [quote, setQuote] = useState<CheckoutQuote>();
-  const [phase, setPhase] = useState<'details' | 'review' | 'payment'>('details');
-  const [methodId, setMethodId] = useState('qr');
+  const [quote, setQuote] = useState<CheckoutQuote & { orderCode: string }>();
+  const [phase, setPhase] = useState<'details' | 'payment'>('details');
+  const [copyMessage, setCopyMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; field?: string }>();
   const pending = useRef(false);
@@ -45,7 +46,6 @@ function CheckoutFields({ date, items }: { date: string; items: NonNullable<Retu
   const router = useRouter();
   const shipping = getShipping(values.shipping) ?? shippingOptions[0];
   const subtotal = quote?.subtotal ?? items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const method = getDemoPaymentMethod(methodId) ?? demoPaymentMethods[0];
 
   function changePhase(next: typeof phase) {
     setPhase(next);
@@ -63,32 +63,32 @@ function CheckoutFields({ date, items }: { date: string; items: NonNullable<Retu
     try { sessionStorage.setItem(checkoutKey, JSON.stringify(next)); } catch {}
   }
 
-  async function checkout(outcome?: 'success' | 'fail' | 'cancel') {
+  async function checkout(action: 'review' | 'place') {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
     setError(undefined);
     try {
       const payload = { ...values, items };
-      if (outcome && !quote) return;
-      if (outcome) {
-        const signature = JSON.stringify({ ...payload, methodId });
-        try { attempt.current ??= JSON.parse(sessionStorage.getItem(attemptKey) ?? 'null'); } catch {}
-        if (attempt.current?.payload !== signature) {
-          attempt.current = { id: crypto.randomUUID(), payload: signature };
-          try { sessionStorage.setItem(attemptKey, JSON.stringify(attempt.current)); } catch {}
-        }
+      const signature = JSON.stringify(payload);
+      try { attempt.current ??= JSON.parse(sessionStorage.getItem(attemptKey) ?? 'null'); } catch {}
+      if (action === 'place' && (!quote || attempt.current?.payload !== signature)) {
+        setQuote(undefined);
+        setError({ text: 'Giỏ hàng đã thay đổi. Vui lòng kiểm tra lại trước khi xác nhận.' });
+        changePhase('details');
+        return;
+      }
+      if (attempt.current?.payload !== signature) {
+        attempt.current = { id: crypto.randomUUID(), payload: signature };
+        try { sessionStorage.setItem(attemptKey, JSON.stringify(attempt.current)); } catch {}
       }
       const response = await fetch('/api/orders', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(outcome
-          ? { ...payload, action: 'pay', outcome, method: methodId, expectedTotal: quote?.totalAmount, requestId: attempt.current?.id }
-          : { ...payload, action: 'review' }),
+        body: JSON.stringify({ ...payload, action, orderCode: quote?.orderCode, expectedTotal: quote?.totalAmount, requestId: attempt.current.id }),
       });
       const result = await response.json();
-      if (!response.ok || result.state === 'cancelled') {
+      if (!response.ok) {
         setError({ text: result.error || 'Chưa xác nhận được đơn.', field: result.field });
-        if (result.state === 'cancelled') changePhase('review');
         if (result.field || response.status === 409) {
           setQuote(undefined);
           changePhase('details');
@@ -96,9 +96,10 @@ function CheckoutFields({ date, items }: { date: string; items: NonNullable<Retu
         }
         return;
       }
-      if (result.quote) {
-        setQuote(result.quote);
-        changePhase('review');
+      if (result.quote && result.orderCode) {
+        setQuote({ ...result.quote, orderCode: result.orderCode });
+        setCopyMessage('');
+        changePhase('payment');
         return;
       }
       if (!result.orderCode) throw new Error('Missing receipt');
@@ -127,11 +128,25 @@ function CheckoutFields({ date, items }: { date: string; items: NonNullable<Retu
 
   function review(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void checkout();
+    void checkout('review');
+  }
+
+  async function copyReference(reference: string) {
+    try {
+      await navigator.clipboard.writeText(reference);
+      setCopyMessage('Đã sao chép nội dung');
+    } catch {
+      setCopyMessage('Bạn có thể chọn mã đơn và sao chép thủ công.');
+    }
   }
 
   const fieldError = (name: string) => error?.field === name ? <small className="v2-field-error" role="alert">{error.text}</small> : null;
-  return <div className="checkout-grid">
+  return <>
+  <ol className="checkout-progress" aria-label="Các bước đặt hàng">
+    <li aria-current={phase === 'details' ? 'step' : undefined}>1. Thông tin</li>
+    <li aria-current={phase === 'payment' ? 'step' : undefined}>2. Thanh toán</li>
+  </ol>
+  <div className="checkout-grid">
     <div>
       {phase === 'details' && <form ref={formRef} className="form-stack commerce-panel" onSubmit={review}>
         <h2 ref={headingRef} tabIndex={-1}>Thông tin nhận hàng</h2>
@@ -144,40 +159,41 @@ function CheckoutFields({ date, items }: { date: string; items: NonNullable<Retu
         <label>Ngày muốn nhận<input name="deliveryDate" required type="date" min={date} value={values.deliveryDate} onChange={event=>update('deliveryDate',event.target.value)}/>{fieldError('deliveryDate')}</label>
         <label>Ghi chú cho đơn<textarea name="note" maxLength={300} value={values.note} onChange={event=>update('note',event.target.value)}/></label>
         <label>Mã ưu đãi<input name="voucher" placeholder="Nhập mã từ bộ thử (nếu có)" maxLength={30} autoCapitalize="characters" value={values.voucher} onChange={event=>update('voucher',event.target.value)}/>{fieldError('voucher')}</label>
-        <button className="btn" disabled={busy}>{busy ? 'Đang kiểm tra…' : 'Kiểm tra đơn và ưu đãi'}</button>
+        <button className="btn" disabled={busy}>{busy ? 'Đang kiểm tra…' : 'Tiếp tục thanh toán'}</button>
         </fieldset>
       </form>}
-      {phase === 'review' && <section className="form-stack commerce-panel">
-        <h2 ref={headingRef} tabIndex={-1}>Kiểm tra và chọn thanh toán</h2>
-        <div><strong>{values.name}</strong><p>{values.address}</p><p>{values.email} · {values.phone}</p>
-          <p>{shipping.name} · {values.deliveryDate.split('-').reverse().join('/')}</p></div>
-        <fieldset className="checkout-methods"><legend>Phương thức thanh toán thử nghiệm</legend>
-          {demoPaymentMethods.map(item => <label key={item.id}><input type="radio" name="payment-method" value={item.id} checked={methodId===item.id}
-            onChange={() => setMethodId(item.id)} /><span><strong>{item.name}</strong><small>{item.description}</small></span></label>)}
-        </fieldset>
-        <div className="commerce-actions"><button type="button" className="btn" onClick={() => { setError(undefined); changePhase('payment'); }}>Tiếp tục thanh toán</button>
-          <button type="button" className="option" onClick={() => { setError(undefined); changePhase('details'); }}>Sửa thông tin</button></div>
-      </section>}
-      {phase === 'payment' && quote && <section className="form-stack commerce-panel">
-        <h2 ref={headingRef} tabIndex={-1}>{method.name}</h2>
-        <p>Số tiền thử nghiệm <strong>{formatPrice(quote.totalAmount)}</strong></p>
-        {method.id === 'qr' && <QRCodeSVG value={'MIEN-HUONG-DEMO ' + quote.totalAmount + ' VND'} size={150} marginSize={4} title="Mã QR thử nghiệm Miên Hương" />}
-        {method.id === 'transfer' && <p>Nội dung giao dịch mẫu <strong>MIEN HUONG DEMO</strong></p>}
+      {phase === 'payment' && quote && <section className="form-stack commerce-panel checkout-qr-panel">
+        <h2 ref={headingRef} tabIndex={-1}>Thanh toán chuyển khoản ngân hàng</h2>
+        <p>Quét mã QR bằng camera điện thoại để xem mã đơn và số tiền.</p>
+        <div className="checkout-qr">
+          <QRCodeSVG value={`Miên Hương\nMã đơn: ${quote.orderCode}\nSố tiền: ${quote.totalAmount} VND`} size={224} marginSize={4} title="Mã QR thông tin đơn hàng" />
+          <span>Tổng thanh toán</span><strong>{formatPrice(quote.totalAmount)}</strong>
+        </div>
+        <div className="checkout-reference">
+          <strong>Nội dung chuyển khoản</strong>
+          <code>{quote.orderCode}</code>
+          <button type="button" className="option" onClick={() => void copyReference(quote.orderCode)}>Sao chép</button>
+          {copyMessage && <small role="status">{copyMessage}</small>}
+        </div>
         <div className="commerce-actions">
-          <button className="btn" type="button" disabled={busy} onClick={() => void checkout('success')}>{busy ? 'Đang xác nhận…' : 'Xác nhận thanh toán thử nghiệm'}</button>
-          <button className="option" type="button" disabled={busy} onClick={() => void checkout('fail')}>Thử giao dịch thất bại</button>
-          <button className="text-link" type="button" disabled={busy} onClick={() => void checkout('cancel')}>Hủy thanh toán</button>
+          <button className="btn" type="button" disabled={busy} onClick={() => void checkout('place')}>{busy ? 'Đang ghi nhận…' : 'Xác nhận đơn hàng'}</button>
+          <button className="text-link" type="button" disabled={busy} onClick={() => { setError(undefined); changePhase('details'); }}>Sửa thông tin</button>
         </div>
       </section>}
       {error&&!error.field&&<p className="notice" role="alert">{error.text}</p>}
     </div>
     <aside className="commerce-panel" aria-label="Giá trị đơn hàng">
-      <h2>Đơn của bạn</h2>{items.map(item=><div className="summary-line" key={item.id}><span>{item.name} × {item.quantity}</span><span>{formatPrice(item.price*item.quantity)}</span></div>)}
-      <div className="summary-line"><span>Phí giao mô phỏng</span><span>{formatPrice(shipping.fee)}</span></div>
+      <h2>Tóm tắt đơn hàng</h2>
+      <ul className="checkout-lines">{items.map(item=><li key={item.id}>
+        <StoreImage src={item.image} alt="" width={60} height={60} unoptimized />
+        <div><strong>{item.name}</strong><span>Số lượng {item.quantity}</span></div>
+        <strong>{formatPrice(item.price*item.quantity)}</strong>
+      </li>)}</ul>
+      <div className="summary-line"><span>Tạm tính</span><span>{formatPrice(subtotal)}</span></div>
+      <div className="summary-line"><span>Phí vận chuyển</span><span>{formatPrice(shipping.fee)}</span></div>
       {!!quote?.discount && <div className="summary-line"><span>Ưu đãi Chạm Hương</span><span>−{formatPrice(quote.discount)}</span></div>}
       <div className="summary-line summary-total"><span>Tổng thanh toán</span><strong>{formatPrice(quote?.totalAmount ?? subtotal + shipping.fee)}</strong></div>
-      <p className="notice">Đơn thử nghiệm không trừ tiền và không giao hàng thực tế.</p>
       <Link className="text-link" href="/cart">Sửa giỏ hàng</Link>
     </aside>
-  </div>;
+  </div></>;
 }

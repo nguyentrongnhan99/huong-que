@@ -67,7 +67,7 @@ export default function Home() {
           <div className={styles.copy}>
             <p className="mh-overline">Chạm Hương · {formatPrice(pricing.discovery)}</p>
             <h2 id="home-discovery">Chưa biết bắt đầu từ mùi hương nào?</h2>
-            <p>Ba cây nến sáp trắng 20 g, ba mùi hương để bạn khám phá.</p>
+            <p>Ba cây nến sáp trắng 20g, ba mùi hương để bạn khám phá.</p>
             <Link className="btn" href="/cham-huong#chon-mui">Khám phá ngay <ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
         </div>
@@ -108,7 +108,7 @@ export default function Home() {
           <div className={styles.copy}>
             <p className="mh-overline">Dệt Hương</p>
             <h2 id="home-studio">Nếu ký ức có mùi hương, bạn sẽ kể câu chuyện nào?</h2>
-            <p>Nến cá nhân hóa 180 g, từ {formatPrice(pricing.studio)}.</p>
+            <p>Nến cá nhân hóa 180g, từ {formatPrice(pricing.studio)}.</p>
             <ul className={styles.featureList}>
               {steps.map(({ Icon, title, copy }) => <li key={title}><Icon size={21} aria-hidden="true" /><div><strong>{title}</strong><p>{copy}</p></div></li>)}
             </ul>
@@ -122,7 +122,7 @@ export default function Home() {
           <p className="mh-overline">Cộng đồng &amp; Những miền ký ức</p>
           <h2 id="home-community">Mỗi Mùi Hương, Một Miền Ký Ức</h2>
           <p>Cùng Miên Hương lưu giữ những điều thân thuộc, kể lại những câu chuyện chưa phai và trao gửi yêu thương qua từng ngọn nến.</p>
-          <blockquote>Có những ký ức không cần gọi tên, chỉ cần một mùi hương để tìm về.</blockquote>
+          <blockquote>Có những ký ức không cần gọi tên, chỉ cần một mùi hương để tìm về</blockquote>
           <dl>{community.map(([value, label]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
           <div className={styles.communityFeedback} aria-label="Chia sẻ từ cộng đồng">
             {communityFeedback.map(([title, quote, person, product]) => (

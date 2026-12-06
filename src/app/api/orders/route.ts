@@ -4,7 +4,7 @@ import { readSession } from '@/lib/auth';
 import { getPool } from '@/lib/mysql';
 import { canonicalItem } from '@/lib/order-items';
 import { formatDeliveryDate, getShipping, localDeliveryDate } from '@/lib/pricing';
-import { discoveryVoucher, getDemoPaymentMethod, type CheckoutQuote } from '@/lib/demo-checkout';
+import { discoveryVoucher, qrPaymentMethod, type CheckoutQuote } from '@/lib/demo-checkout';
 import { ensureCheckoutLocks } from '@/lib/demo-storage';
 import type { CartItem } from '@/lib/cart';
 
@@ -48,7 +48,7 @@ async function quoteOrder(db: Pool | PoolConnection, items: CartItem[], email: s
   let discount = 0;
   if (voucher) {
     if (voucher !== discoveryVoucher.code) throw new CheckoutError('Mã ưu đãi không hợp lệ.', 'voucher');
-    if (!items.some(isFullSize)) throw new CheckoutError('Mã ưu đãi dành cho đơn có nến 180 g.', 'voucher');
+    if (!items.some(isFullSize)) throw new CheckoutError('Mã ưu đãi dành cho đơn có nến 180g.', 'voucher');
     const [rows] = await db.execute<(RowDataPacket & Pick<StoredOrder, 'items'>)[]>(
       "SELECT items FROM orders WHERE customer_email=? AND status IN ('paid','processing','shipped','completed')", [email],
     );
@@ -56,7 +56,7 @@ async function quoteOrder(db: Pool | PoolConnection, items: CartItem[], email: s
     if (!previous.some(item => item.selection?.kind === 'discovery')) {
       throw new CheckoutError('Hãy dùng email đã đặt bộ thử Chạm Hương để áp dụng mã.', 'voucher');
     }
-    if (previous.some(isFullSize)) throw new CheckoutError('Mã chỉ áp dụng cho đơn nến 180 g đầu tiên.', 'voucher');
+    if (previous.some(isFullSize)) throw new CheckoutError('Mã chỉ áp dụng cho đơn nến 180g đầu tiên.', 'voucher');
     discount = discoveryVoucher.amount;
   }
   return { subtotal, shipping, discount, totalAmount: subtotal + shipping.fee - discount };
@@ -93,25 +93,24 @@ export async function POST(request: Request) {
       throw new CheckoutError('Giỏ hàng trống hoặc có quá nhiều sản phẩm khác nhau.');
     }
 
-    const method = getDemoPaymentMethod(String(body.method ?? ''));
     const voucher = String(body.voucher ?? '').trim().toUpperCase();
     const items = body.items.map(canonicalItem) as CartItem[];
     const pool = getPool();
     const shipping = { name: ship.name, fee: ship.fee };
-    if (body.action === 'review') return Response.json({ quote: await quoteOrder(pool, items, email, shipping, voucher) });
-
-    if (body.action !== 'pay' || !method || !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/.test(requestId)) {
+    if (!['review', 'place'].includes(body.action) || !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/.test(requestId)) {
       throw new CheckoutError('Vui lòng kiểm tra lại phương thức thanh toán.');
     }
     const secret = process.env.AUTH_SECRET;
     if (!secret || secret.length < 32) throw new Error('Missing session secret');
     const orderCode = 'MH-' + createHmac('sha256', secret).update(email).update(':').update(requestId).digest('hex').slice(0, 28).toUpperCase();
+    if (body.action === 'place' && body.orderCode !== orderCode) {
+      throw new CheckoutError('Mã đơn đã thay đổi. Vui lòng mở lại mã QR trước khi xác nhận.', undefined, 409);
+    }
     const existing = await readOrder(pool, orderCode);
     if (existing) return Response.json(receipt(orderCode, existing));
-
-    if (body.outcome === 'cancel') return Response.json({ state: 'cancelled', error: 'Bạn đã hủy thanh toán thử nghiệm. Giỏ hàng vẫn được lưu.' });
-    if (body.outcome === 'fail') return Response.json({ state: 'failed', error: 'Thanh toán thử nghiệm chưa thành công. Bạn có thể thử lại hoặc đổi phương thức.' }, { status: 402 });
-    if (body.outcome !== 'success') throw new CheckoutError('Kết quả thanh toán thử nghiệm không hợp lệ.');
+    if (body.action === 'review') {
+      return Response.json({ quote: await quoteOrder(pool, items, email, shipping, voucher), orderCode });
+    }
 
     for (const item of items) {
       const choice = item.selection;
@@ -145,7 +144,7 @@ export async function POST(request: Request) {
         ? { ...item, orderShipping: shipping, orderDiscount: quote.discount } : item);
       await connection.execute(
         'INSERT INTO orders (order_code,user_id,customer_name,customer_email,customer_phone,shipping_address,delivery_date,gift_wrap,note,items,total_amount,status,payment_method) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
-        [orderCode, session?.id ?? null, name, email, phone, address, deliveryDate, 0, note, JSON.stringify(storedItems), quote.totalAmount, 'paid', method.name],
+        [orderCode, session?.id ?? null, name, email, phone, address, deliveryDate, 0, note, JSON.stringify(storedItems), quote.totalAmount, 'processing', qrPaymentMethod],
       );
       const created = await readOrder(connection, orderCode);
       if (!created) throw new Error('Order not available in transaction');

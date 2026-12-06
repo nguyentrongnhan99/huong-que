@@ -7,7 +7,7 @@ export const metadata: Metadata = {title: 'Vietnamese memories, woven in scent',
 const sections = [
   ['about','About Miên Hương','Familiar scents from Vietnamese memories, lit with a personal touch.','About the brand','/about'],
   ['original','Single scents','Try roasted coffee, pomelo blossoms, old wood, and other familiar scents as individual candles.','Browse single scents','/collections?view=original'],
-  ['discovery','Chạm Hương · Discovery set','Choose three scents to try as 20 g white wax candles. The set costs ₫89,000.','Choose your samples','/cham-huong'],
+  ['discovery','Chạm Hương · Discovery set','Choose three scents to try as 20g white wax candles. The set costs ₫89,000.','Choose your samples','/cham-huong'],
   ['collections','Gửi Hương · Collections','Explore blended scents inspired by Vietnamese homes, seasons, city streets, and Tết.','Explore the collections','/collections'],
   ['studio','Dệt Hương · Design a candle','Start with a memory or a preference. Choose one to three wax layers, then personalize the ceramic jar and add an optional voice message.','Open the candle studio','/studio'],
   ['stories','Stories behind the scents','Read about the familiar smells of a grandmother’s kitchen, the first pot of tea, and flowers drifting down a city lane.','Read our stories','/stories'],

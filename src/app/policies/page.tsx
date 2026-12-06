@@ -16,7 +16,6 @@ export default function Policies() {
       <nav className="mh-policy-nav" aria-label="Mục chính sách">
         {policyGroups.map(({ id, title }) => <a className="option" key={id} href={'#'+id}>{title}</a>)}
       </nav>
-      <p className="notice">Website đang ở chế độ trải nghiệm. Khoản thanh toán và giao hàng trong đơn là dữ liệu mô phỏng.</p>
       {policyGroups.map(({ id, title, items }) => <section key={id} id={id} className="mh-policy-section mh-help-copy">
         <h2>{title}</h2>
         {items.map(item => <section key={item.title}><h3>{item.title}</h3>

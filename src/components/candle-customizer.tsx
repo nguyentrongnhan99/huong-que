@@ -280,7 +280,7 @@ function Studio({ scent, edit }: { scent: string; edit?: CartItem }) {
       const text = design.layers.map((layer,i) => (design.layers.length > 1 ? studioLayers[i]+': ' : '') + getStudioScent(layer.scentId)?.name + ' / ' + getWaxColor(layer.waxColorId)?.name);
       addToCart({
         id:'studio-'+crypto.randomUUID(), name, price, image:imageUrl('photo-1603006905003-be475563bc59',500),
-        detail:['Dệt Hương 180 g',...text,glaze.name,pattern?.name,packageLabel].join(' · '),
+        detail:['Dệt Hương 180g',...text,glaze.name,pattern?.name,packageLabel].join(' · '),
         selection:{kind:'studio',name,story:legacyQr?.shareStory ? legacyQr.story : '',scents:design.layers.map(layer=>layer.scentId),
           layers:design.layers,glaze:design.glaze,pattern:design.pattern,placement:design.pattern==='plain'?undefined:design.placement,
           packaging:design.packaging,packagingVariant:packageVariant?.id,
@@ -296,7 +296,7 @@ function Studio({ scent, edit }: { scent: string; edit?: CartItem }) {
   return <>
     <section id="bat-dau" className={styles.hero}>
       <h1><Image src="/mien-huong/brand/det-wordmark.webp" alt="Dệt Hương" width={520} height={145} priority/></h1>
-      <p>Tự tay dệt nên miền hương mang dấu ấn riêng của bạn.</p>
+      <p>Tự tay dệt nên miền hương mang dấu ấn riêng của bạn</p>
       {!edit && <button type="button" className="btn" aria-expanded={started} aria-controls="det-huong-builder" onClick={startDesign}>Bắt đầu</button>}
     </section>
     <section id="det-huong-builder" className="container section" hidden={!started}>
@@ -332,7 +332,7 @@ function Studio({ scent, edit }: { scent: string; edit?: CartItem }) {
           </div>
         </details>}
         <p className={styles.help}>Mô hình minh họa. Màu sắc thực tế có thể khác trên màn hình.</p>
-        <div className="v2-preview-total"><strong>{name}</strong><span>180 g · {packageLabel}</span><strong>{formatPrice(price*design.quantity)}</strong></div>
+        <div className="v2-preview-total"><strong>{name}</strong><span>180g · {packageLabel}</span><strong>{formatPrice(price*design.quantity)}</strong></div>
         <div className="feedback-card-actions">
           <button className="btn" type="button" disabled={!valid||busy||voiceBusy} onClick={()=>void finish('cart')}><ShoppingBag size={16}/>{edit?'Cập nhật giỏ':'Thêm vào giỏ'}</button>
           {!edit && <button className="btn btn-outline" type="button" disabled={!valid||busy||voiceBusy} onClick={()=>void finish('checkout')}>Mua ngay</button>}
@@ -400,7 +400,7 @@ function Studio({ scent, edit }: { scent: string; edit?: CartItem }) {
         </div>}
         {step===5 && <>
           <div className="v2-review"><div><strong>Hương và màu sáp</strong><WaxLayers layers={design.layers}/><button className="text-link" onClick={()=>go(0)}>Chỉnh sửa hương</button></div>
-          <div><strong>Hũ gốm · 180 g</strong><p>{glaze.name} · {pattern?.name ?? 'Men trơn'}</p><div className={styles.controlRow}><button className="text-link" onClick={()=>go(1)}>Sửa men</button><button className="text-link" onClick={()=>go(2)}>Sửa họa tiết</button></div></div>
+          <div><strong>Hũ gốm · 180g</strong><p>{glaze.name} · {pattern?.name ?? 'Men trơn'}</p><div className={styles.controlRow}><button className="text-link" onClick={()=>go(1)}>Sửa men</button><button className="text-link" onClick={()=>go(2)}>Sửa họa tiết</button></div></div>
           <div><strong>{name}</strong><p>{design.message || 'Không thêm lời nhắn'}</p><button className="text-link" onClick={()=>go(3)}>Sửa thông điệp</button></div>
           <div><strong>{packageLabel ?? 'Chưa chọn hộp'}</strong><p>Giá nến {formatPrice(studioBasePrice)} · Phụ phí {formatPrice(packaging?.price ?? 0)}</p><button className="text-link" onClick={()=>go(4)}>Sửa hộp</button></div></div>
           <label>Số lượng<input type="number" min={1} max={99} value={design.quantity} onChange={event=>update({quantity:Math.min(99,Math.max(1,Math.trunc(Number(event.target.value))||1))})}/></label>

@@ -63,15 +63,13 @@ export const faqGroups: SupportGroup[] = [
     title: "Đơn hàng & Vận chuyển", id: "don-hang",
     items: [
       { title: "Quy trình xử lý đơn hàng mất bao lâu?", body: [
-        "Đơn trên website hiện dùng để trải nghiệm thanh toán và theo dõi lịch giao mô phỏng. Thời gian dưới đây mô tả quy trình chuẩn bị khi phục vụ đơn thật.",
         "Thời gian xử lý đơn hàng phụ thuộc vào dòng sản phẩm, mức độ cá nhân hóa và yêu cầu thiết kế của bạn.",
         "Đối với Chạm Hương, sản phẩm được chuẩn bị theo các lựa chọn tiêu chuẩn. Gửi Hương và Dệt Hương có thể cần thêm thời gian nếu có yêu cầu tùy chỉnh hoặc đóng gói đặc biệt.",
         "Sau khi tiếp nhận đơn hàng, Miên Hương sẽ xác nhận thông tin, thống nhất các yêu cầu cá nhân hóa và thông báo thời gian chuẩn bị dự kiến trước khi tiến hành thực hiện.",
         "Thời gian vận chuyển được tính riêng tùy theo địa chỉ nhận hàng và đơn vị giao hàng.",
       ] },
       { title: "Tôi có thể yêu cầu giao hàng hỏa tốc không?", body: [
-        "Với đơn thật, khả năng giao hỏa tốc phụ thuộc vào địa chỉ, tình trạng sản phẩm và tiến độ chuẩn bị. Đơn trải nghiệm chỉ ghi nhận lịch giao dự kiến.",
-        "Trong đơn trải nghiệm, bạn có thể chọn cách giao và ngày nhận dự kiến ở bước đặt hàng.",
+        "Khả năng giao hỏa tốc phụ thuộc vào địa chỉ, tình trạng sản phẩm và tiến độ chuẩn bị. Bạn có thể liên hệ Miên Hương để kiểm tra.",
         "Đối với sản phẩm cá nhân hóa, thời gian giao hàng hỏa tốc không bao gồm thời gian chế tác sản phẩm.",
       ] },
     ],
@@ -202,13 +200,8 @@ export const policyGroups: SupportGroup[] = [
         "Trước khi xác nhận đơn hàng, khách hàng cần kiểm tra thông tin sản phẩm, thiết kế, số lượng, địa chỉ nhận hàng và tổng chi phí.",
       ] },
       { title: "2. Phương thức thanh toán", body: [
-        "Ở bản demo, khách có thể chọn phương thức dưới đây rồi kiểm tra kết quả thanh toán thử nghiệm:",
-        [
-          "Thanh toán qua mã QR thử nghiệm.",
-          "Chuyển khoản ngân hàng mô phỏng.",
-          "Ví điện tử mô phỏng.",
-        ],
-        "Các phương thức trên chạy bằng dữ liệu thử nghiệm. Website không thu tiền hay yêu cầu thông tin ngân hàng.",
+        "Bước thanh toán hiển thị mã QR chứa mã đơn hàng và tổng số tiền. Bạn có thể sao chép nội dung và xác nhận đơn để Miên Hương tiếp nhận.",
+        "Trạng thái thanh toán hiển thị riêng với trạng thái đơn hàng. Bạn có thể liên hệ Miên Hương để được hỗ trợ.",
       ] },
       { title: "3. Thanh toán sản phẩm cá nhân hóa", body: [
         "Đối với Dệt Hương, khách hàng cần xác nhận thiết kế và thanh toán toàn bộ giá trị sản phẩm trước khi Miên Hương bắt đầu chế tác.",
@@ -349,8 +342,8 @@ export const policyGroups: SupportGroup[] = [
         "Ba tầng hương của Dệt Hương tượng trưng cho ba chương trong một câu chuyện ký ức: Khởi đầu, Chạm sâu và Lưu dấu.",
         "Trong quá trình sử dụng, các tầng hương có thể giao thoa tự nhiên. Cường độ và cảm nhận mùi hương phụ thuộc vào không gian, nhiệt độ, cách sử dụng và đặc tính của từng mùi hương.",
       ] },
-      { title: "5. Sự khác biệt giữa hình ảnh mô phỏng và sản phẩm thực tế", body: [
-        "Hình ảnh thiết kế trên website mang tính mô phỏng. Sắc men, màu sắc và chi tiết thủ công có thể khác biệt nhỏ do ánh sáng, thiết bị hiển thị và quá trình chế tác.",
+      { title: "5. Hình ảnh thiết kế và sản phẩm thực tế", body: [
+        "Sắc men, màu sắc và chi tiết thủ công có thể khác nhẹ so với bản xem trước do ánh sáng, thiết bị hiển thị và quá trình chế tác.",
         "Nếu cần thay đổi đáng kể so với thiết kế đã xác nhận, Miên Hương sẽ thông báo và thống nhất với khách hàng trước khi thực hiện.",
       ] },
       { title: "6. Quyền sở hữu nội dung cá nhân hóa", body: [
