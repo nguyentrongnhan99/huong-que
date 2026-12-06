@@ -47,6 +47,7 @@ function ProductPurchase({product,item}:{product:SignatureProduct;item?:CartItem
   const availableGalleryTabs = galleryTabs.filter(tab => tab === 'packaging' || product.images.some(image => image.kind === tab));
   const currentImage = product.images.find(image => image.kind === gallery);
   const activePackaging = getPackaging(packaging) ?? packagingOptions[0];
+  const packagingPhoto = activePackaging.id === 'standard' ? 'ivory' : activePackaging.id === 'gift' ? 'ceramic' : undefined;
   const unitPrice = product.price + activePackaging.price;
   const profile = scentProfile(product.slug);
 
@@ -71,11 +72,14 @@ function ProductPurchase({product,item}:{product:SignatureProduct;item?:CartItem
       <section className={styles.detailTop}>
         <div className={styles.gallery}>
           <figure className={styles.galleryFigure}>
-            {currentImage ? <Image src={currentImage.src} alt={currentImage.alt} fill unoptimized sizes="(max-width: 760px) 100vw, 48vw" preload={gallery === 'vessel'} /> : (
+            {gallery === 'packaging' ? packagingPhoto ? (
+              <Image src={`/mien-huong/packaging/${packagingPhoto}.webp`}
+                alt={activePackaging.name} fill unoptimized sizes="(max-width: 760px) 100vw, 48vw" />
+            ) : (
               <div className={styles.packagingConcept} style={{ backgroundColor: collection?.color }} role="img" aria-label={`Minh họa ${activePackaging.name} của Miên Hương`}>
                 <div className={styles.packageBox} data-package={packaging}><span>Miên Hương</span><small>{collection?.name}</small><span>{product.name}</span></div>
               </div>
-            )}
+            ) : currentImage && <Image src={currentImage.src} alt={currentImage.alt} fill unoptimized sizes="(max-width: 760px) 100vw, 48vw" preload={gallery === 'vessel'} />}
             <figcaption>{gallery === 'packaging' ? `Minh họa ${activePackaging.name.toLocaleLowerCase('vi')}` : 'Ảnh minh họa'}</figcaption>
           </figure>
           <div className={styles.galleryTabs} aria-label="Chọn hình xem trước">{availableGalleryTabs.map(key => <button type="button" key={key} aria-pressed={gallery === key} onClick={() => setGallery(key)}>{galleryLabels[key]}</button>)}</div>
@@ -84,22 +88,22 @@ function ProductPurchase({product,item}:{product:SignatureProduct;item?:CartItem
           {collection && <Link className={styles.kicker} href={`/collections/${collection.slug}`}>{collection.name} · Gửi Hương</Link>}
           <h1>{product.name}</h1>
           <p className={styles.storyIntro}>{product.description}</p>
-          <div className={styles.detailPrice}><strong>{formatPrice(unitPrice)}</strong><span>{product.weight} g · Sáp trắng · Giá mô phỏng</span></div>
-          <p>{profile.family} · Độ đậm {intensityLabels[profile.intensity].toLowerCase()} <small>(định hướng mùi)</small></p>
+          <div className={styles.detailPrice}><strong>{formatPrice(unitPrice)}</strong><span>{product.weight} g · Sáp trắng</span></div>
+          <p>{profile.family} · Độ đậm {intensityLabels[profile.intensity].toLowerCase()}</p>
           <p className="feedback-stock">{product.available ? 'Còn hàng' : 'Hết hàng'}</p><p>Men {product.jarColor.toLocaleLowerCase('vi')}, họa tiết {product.jarPattern.toLocaleLowerCase('vi')}.</p>
           <fieldset className={styles.packageOptions}>
             <legend>Chọn bao bì</legend>
             {product.packaging.map(id => {
               const option = getPackaging(id);
               if (!option) return null;
-              return <label key={id}><input type="radio" name="packaging" checked={packaging === id} onChange={() => { setPackaging(id); setGallery('packaging'); setStatus(''); }} /><span>{option.name}<small>{option.description}</small></span><span>{option.price ? `+${formatPrice(option.price)} · mô phỏng` : 'Đã bao gồm'}</span></label>;
+              return <label key={id}><input type="radio" name="packaging" checked={packaging === id} onChange={() => { setPackaging(id); setGallery('packaging'); setStatus(''); }} /><span>{option.name}<small>{option.description}</small></span><span>{option.price ? `+${formatPrice(option.price)}` : 'Đã bao gồm'}</span></label>;
             })}
           </fieldset>
           <div className={styles.purchaseControls}>
             <div className={styles.quantity} role="group" aria-label="Số lượng">
               <button type="button" aria-label="Giảm số lượng" disabled={quantity <= 1} onClick={() => { setQuantity(quantity - 1); setStatus(''); }}><Minus size={16} /></button><output aria-live="polite">{quantity}</output><button type="button" aria-label="Tăng số lượng" disabled={quantity >= 99} onClick={() => { setQuantity(quantity + 1); setStatus(''); }}><Plus size={16} /></button>
             </div>
-            {quantity > 1 && <span>Tạm tính <strong>{formatPrice(unitPrice * quantity)}</strong></span>}
+            {quantity > 1 && <output aria-label="Thành tiền"><strong>{formatPrice(unitPrice * quantity)}</strong></output>}
           </div>
           <label className="form-stack">Tên riêng cho nến (tùy chọn)<input maxLength={30} value={candleName} onChange={event=>setCandleName(event.target.value)}/></label>
           <div className={styles.actions+' v2-pdp-actions'}><button type="button" className="btn" onClick={() => purchase(false)} disabled={!product.available}><ShoppingBag size={17} aria-hidden="true" /> {item?'Cập nhật giỏ':'Thêm vào giỏ'}</button>{!item&&<button type="button" className="btn btn-outline" onClick={() => purchase(true)} disabled={!product.available}>Mua ngay <ArrowUpRight size={17} aria-hidden="true" /></button>}</div>

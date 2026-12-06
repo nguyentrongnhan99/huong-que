@@ -1,6 +1,6 @@
 import type { CartItem } from '@/lib/cart';
 import { getPackaging } from '@/lib/packaging';
-import { getStudioPattern, getStudioScent, getWaxColor, studioGlazes, studioLayers, studioShapes } from '@/lib/studio';
+import { getStudioPackageVariant, getStudioPattern, getStudioScent, getWaxColor, studioGlazes, studioLayers, studioShapes } from '@/lib/studio';
 
 export function ProductionSheet({ orderCode, items }: { orderCode: string; items: unknown }) {
   let lines: unknown = items;
@@ -16,15 +16,18 @@ export function ProductionSheet({ orderCode, items }: { orderCode: string; items
     const shape=studioShapes.find(option=>option.id===(design.shape ?? 'classic'))?.name;
     const glaze=studioGlazes.find(option=>option.id===design.glaze)?.name;
     const motif=getStudioPattern(design.pattern)?.name;
+    const variant=getStudioPackageVariant(design.packaging, design.packagingVariant);
+    const placement=design.placement;
     const card=[
       design.name + ' × ' + item.quantity,
       'Dáng hũ: ' + (shape ?? design.shape),
       'Màu men: ' + (glaze ?? design.glaze),
       'Họa tiết: ' + (motif ?? design.pattern),
+      ...(placement ? [`Vị trí họa tiết: ${Math.round(placement.turn * 360)}° từ mặt trước, cao ${Math.round(placement.height * 100)}% từ đáy, kích thước ${Math.round(placement.scale * 100)}%`] : []),
       ...layers.map(({scentId,waxColorId},i)=>
         (layers.length>1 ? studioLayers[i] : 'Sáp') + ': ' + (getStudioScent(scentId)?.name ?? scentId) + ' / ' + (getWaxColor(waxColorId)?.name ?? waxColorId)),
-      'Bao bì: ' + (getPackaging(design.packaging)?.name ?? design.packaging),
-      'Vị trí QR: ' + (design.qrId ? design.qrSide==='back' ? 'Mặt sau' : 'Mặt trước' : 'Không có'),
+      'Bao bì: ' + (getPackaging(design.packaging)?.name ?? design.packaging) + (variant ? ` – ${variant.name}` : ''),
+      'Vị trí QR: ' + (design.qrId ? design.qrSide === 'label' ? 'Nhãn QR rời' : design.qrSide === 'front' ? 'Mặt trước' : 'Mặt sau hũ' : 'Không có'),
     ];
     return [{index,card}];
   });

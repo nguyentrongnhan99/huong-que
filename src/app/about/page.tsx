@@ -31,14 +31,14 @@ export default function About() {
     <>
       <BrandHero><p>Gìn giữ hồn Việt qua từng tầng hương, thắp sáng ký ức trong từng ngọn nến.</p></BrandHero>
 
-      <section className={`${styles.section} ${styles.surface}`} aria-labelledby="about-story">
+      <section id="cau-chuyen-thuong-hieu" className={`${styles.section} ${styles.surface} ${styles.brandStory}`} aria-labelledby="about-story">
         <div className={`${styles.shell} ${styles.split} ${styles.longSplit}`} data-brand-reveal>
           <BrandPhoto src="/mien-huong/brand/brand-story.webp" alt="Người thợ rót sáp vào hũ men lam trong gian gốm" />
           <div className={styles.copy}>
             <p className="mh-overline">Câu chuyện thương hiệu</p>
             <h2 id="about-story">Miên Hương – Gói Hồn Việt, Dệt Miền Ký Ức</h2>
             {brandStory.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
-            <blockquote className={styles.storyQuote}>Bởi có những miền ký ức, chỉ cần thắp lên là thấy mình trở về.</blockquote>
+            <blockquote className={styles.storyQuote}>Bởi có những miền ký ức, chỉ cần thắp lên là thấy mình trở về</blockquote>
             <Link className="btn" href="/studio#bat-dau">Bắt đầu dệt hương <ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
         </div>
@@ -60,7 +60,7 @@ export default function About() {
         <Image src="/mien-huong/brand/vision.webp" alt="" fill sizes="100vw" unoptimized />
         <div className={styles.visionPanel} data-brand-reveal>
           <p className="mh-overline">Tầm nhìn</p>
-          <h2 id="about-vision">Để Hồn Việt Mãi Tỏa Hương</h2>
+          <h2 id="about-vision" className={styles.visionTitle}>Để Hồn Việt Mãi Tỏa Hương</h2>
           <p>Miên Hương mong một ngày những mùi hương mộc mạc sẽ không chỉ nằm trong ký ức mỗi người mà còn hiện diện thực tế trong từng góc nhà, trên bàn làm việc và theo chân người Việt đi khắp mọi miền. Chúng mình hướng tới trở thành cái tên quen thuộc mỗi khi ai đó muốn tìm lại một chút bình yên mang hồn Việt, hay giữ gìn một kỷ niệm thân thương cho riêng mình. Qua từng chiếc hũ gốm nhỏ bé ấy, chúng mình kỳ vọng vẻ đẹp của quê hương Việt Nam sẽ từng bước được lan tỏa và trân quý ở khắp nơi trên thế giới.</p>
         </div>
       </section>

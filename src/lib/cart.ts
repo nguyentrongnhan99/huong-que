@@ -1,12 +1,12 @@
 import { pricing } from './pricing';
 import { getPackaging } from './packaging';
 import { getProduct, type SignatureProduct } from './mien-huong';
-import type { WaxLayer } from './studio';
+import type { StickerPlacement, StudioQrPlacement, WaxLayer } from './studio';
 
 export type CartSelection =
   | { kind: 'signature'; slug: string; packaging: string; candleName?: string; message?: string }
   | { kind: 'discovery'; scents: string[] }
-  | { kind: 'studio'; name: string; story: string; scents: string[]; layers?: WaxLayer[]; glaze: string; pattern: string; shape?: string; packaging: string; message?: string; voiceId?: string; qrId?: string; qrVoiceOnly?: boolean; shareStory?: boolean; qrSide?: 'front' | 'back' };
+  | { kind: 'studio'; name: string; story: string; scents: string[]; layers?: WaxLayer[]; glaze: string; pattern: string; placement?: StickerPlacement; shape?: string; packaging: string; packagingVariant?: string; message?: string; voiceId?: string; qrId?: string; qrVoiceOnly?: boolean; shareStory?: boolean; qrSide?: StudioQrPlacement | 'front' };
 
 export type CartItem = {
   id: string;

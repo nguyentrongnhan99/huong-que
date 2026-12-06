@@ -13,22 +13,23 @@ import { scentEditorial } from '@/lib/scent-editorial';
 import { toStudioScent } from '@/lib/studio';
 import { StoreImage } from './store-image';
 
-type Props = { scents: SignatureProduct[]; initial: string[]; missing: boolean; editId?: string };
+type Props = { scents: SignatureProduct[]; availableSlugs: string[]; initial: string[]; missing: boolean; editId?: string };
 
-export function DiscoveryBuilder({ scents, initial, missing, editId }: Props) {
+export function DiscoveryBuilder({ scents, availableSlugs, initial, missing, editId }: Props) {
   const cart = useCart();
   if (editId && !cart) return <p>Đang mở bộ thử trong giỏ…</p>;
   const edit = cart?.find(item=>item.id===editId && item.selection?.kind==='discovery');
   if (editId && (!edit || edit.selection?.kind!=='discovery')) return <p>Bộ thử này không còn trong giỏ. <Link href="/cart" className="text-link">Về giỏ hàng</Link></p>;
-  return <Builder scents={scents} initial={edit?.selection?.kind==='discovery' ? edit.selection.scents.filter(id=>scents.some(scent=>scent.slug===id)) : initial} missing={missing} editId={editId} quantity={edit?.quantity??1}/>;
+  return <Builder scents={scents} availableSlugs={availableSlugs} initial={edit?.selection?.kind==='discovery' ? edit.selection.scents.filter(id=>scents.some(scent=>scent.slug===id)) : initial} missing={missing} editId={editId} quantity={edit?.quantity??1}/>;
 }
 
-function Builder({scents,initial,missing,editId,quantity}:Props&{quantity:number}) {
+function Builder({scents,availableSlugs,initial,missing,editId,quantity}:Props&{quantity:number}) {
   const [selected,setSelected] = useState(initial);
   const [error,setError] = useState('');
   const [source,setSource] = useState(initial.length ? scents.find(scent=>scent.slug===initial[0])?.original ? 'original' : 'collection' : '');
   const [collection,setCollection] = useState('');
-  const available = scents.filter(scent => source === 'original' ? scent.original : !scent.original && (!collection || scent.collection===collection));
+  const available = scents.filter(scent => availableSlugs.includes(scent.slug) &&
+    (source === 'original' ? scent.original : !scent.original && (!collection || scent.collection===collection)));
   const router = useRouter();
   function toggle(slug:string) {
     setSelected(current=>current.includes(slug)?current.filter(item=>item!==slug):current.length<3?[...current,slug]:current);
@@ -48,6 +49,13 @@ function Builder({scents,initial,missing,editId,quantity}:Props&{quantity:number
   }
   return <div className="discovery-layout" id="chon-mui"><div>
     <h2>Chọn ba mùi bạn muốn thử</h2>
+    <ul className="discovery-kit-contents">
+      <li>3 mẫu nến nhỏ, mỗi mẫu 20 g, mỗi mẫu một mùi.</li>
+      <li>Đựng trong hũ nhôm.</li>
+      <li>3 đế gỗ nhỏ để kê nến khi đốt.</li>
+      <li>1 thẻ giới thiệu tên mùi, câu chuyện và cảm giác khi đốt của 3 mẫu.</li>
+      <li>1 voucher giảm 20.000 ₫ khi mua cây nến 180 g đầu tiên.</li>
+    </ul>
     <p>Thử từng mẫu riêng để phân biệt mùi. Đặt nến trên mặt chịu nhiệt, tránh gió lùa và luôn quan sát khi thắp.</p>
     {missing && <p className="notice">Một số mùi chưa có mẫu nhỏ. Bạn có thể chọn mùi khác bên dưới.</p>}
     <div className="feedback-picker" role="group" aria-label="Nguồn hương">

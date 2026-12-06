@@ -67,6 +67,18 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS demo_checkout_locks (
+  customer_key CHAR(64) PRIMARY KEY
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS contact_messages (
+  request_id CHAR(36) PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(254) NOT NULL,
+  question VARCHAR(800) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Lời nhắn âm thanh cho mã QR trên nến.
 CREATE TABLE IF NOT EXISTS voice_messages (
   id CHAR(48) PRIMARY KEY,

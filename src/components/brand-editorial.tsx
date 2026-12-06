@@ -2,7 +2,7 @@ import Image from 'next/image';
 import type { ReactNode } from 'react';
 import styles from './brand-editorial.module.css';
 
-export const brandSlogan = 'Gói hồn Việt, dệt miền ký ức.';
+export const brandSlogan = 'Gói hồn Việt, dệt miền ký ức';
 
 export function BrandHero({ children, home = false, title = brandSlogan }: { children: ReactNode; home?: boolean; title?: string }) {
   return (

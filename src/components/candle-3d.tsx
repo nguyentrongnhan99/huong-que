@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { PointerEvent } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { defaultStickerPlacement, normalizeStickerPlacement, type StickerPlacement } from '@/lib/studio';
 import styles from './memory-studio.module.css';
 
 type Props = {
@@ -12,13 +14,14 @@ type Props = {
   pattern: string;
   sticker?: string;
   patternName?: string;
-  name: string;
+  placement: StickerPlacement;
+  onPlacementChange: (placement: StickerPlacement) => void;
+  canPlace: boolean;
   topColor?: string;
   lid: boolean;
   qr?: string;
   qrPalette: { ink: string; ground: string };
   coreColors?: string[];
-  qrSide: 'front' | 'back';
 };
 
 type Viewer = {
@@ -117,35 +120,33 @@ function paintMotif(ctx: CanvasRenderingContext2D, motif: string, ink: string) {
   ctx.restore();
 }
 
-function paintLabel(viewer: Viewer, name: string, pattern: string, ink: string, sticker?: HTMLImageElement, darkGlaze = false) {
+function paintLabel(viewer: Viewer, placement: StickerPlacement, pattern: string, ink: string, logo?: HTMLCanvasElement, sticker?: HTMLImageElement, darkGlaze = false) {
   const { ctx, label } = viewer;
-  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-  ctx.strokeStyle = ink;
-  ctx.fillStyle = ink;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(54, 31, 916, 450);
-  ctx.textAlign = 'center';
-  ctx.font = '500 44px "Be Vietnam Pro", sans-serif';
-  ctx.fillText('MIÊN HƯƠNG', 512, 116, 844);
-  if (sticker) {
-    const scale = Math.min(550 / sticker.naturalWidth, 255 / sticker.naturalHeight);
-    const width = sticker.naturalWidth * scale;
-    const height = sticker.naturalHeight * scale;
-    ctx.save();
-    if (darkGlaze) {
-      ctx.shadowColor = '#F9F4E8C9';
-      ctx.shadowBlur = 6;
+  const { width, height } = ctx.canvas;
+  ctx.clearRect(0, 0, width, height);
+  if (logo) ctx.drawImage(logo, width / 2 - 180, height / 2 - 102, 360, 204);
+  if (pattern !== 'plain') {
+    const y = (1 - placement.height) * height;
+    for (const wrap of [-width, 0, width]) {
+      const x = (.5 + placement.turn) * width + wrap;
+      ctx.save();
+      ctx.translate(x, y);
+      if (sticker) {
+        const scale = 330 * placement.scale / Math.max(sticker.naturalWidth, sticker.naturalHeight);
+        const w = sticker.naturalWidth * scale;
+        const h = sticker.naturalHeight * scale;
+        if (darkGlaze) {
+          ctx.shadowColor = '#F9F4E8C9';
+          ctx.shadowBlur = 6;
+        }
+        ctx.drawImage(sticker, -w / 2, -h / 2, w, h);
+      } else {
+        ctx.scale(placement.scale, placement.scale);
+        ctx.translate(-512, -286);
+        paintMotif(ctx, pattern, ink);
+      }
+      ctx.restore();
     }
-    ctx.drawImage(sticker, (1024 - width) / 2, 270 - height / 2, width, height);
-    ctx.restore();
-    ctx.font = '500 62px "Lora Variable", serif';
-    ctx.fillText(name || 'Dệt Hương', 512, 458, 850);
-  } else {
-    ctx.font = '500 62px "Lora Variable", serif';
-    ctx.fillText(name || 'Dệt Hương', 512, 200, 850);
-    paintMotif(ctx, pattern, ink);
-    ctx.font = '400 36px "Be Vietnam Pro", sans-serif';
-    ctx.fillText('NẾN CÁ NHÂN HÓA · 180 G', 512, 455, 844);
   }
   label.needsUpdate = true;
   viewer.render();
@@ -155,32 +156,69 @@ const overviewMinimum = 4.8;
 const scanDistance = 2.15;
 const qrSize = .50;
 const qrRadius = .929;
-const qrHeight = (side: Props['qrSide']) => side === 'back' ? .98 : .47;
+const qrHeight = .98;
+const stickerSurface = { radius: .928, bottom: .22, height: 1.69 };
 
 function resetView(stage: Viewer) {
   stage.controls.minDistance = overviewMinimum;
   stage.controls.reset();
 }
 
-function aimAtQr(stage: Viewer, side: Props['qrSide'], closeup = false) {
+function aimAtQr(stage: Viewer, closeup = false) {
   const { camera, controls } = stage;
-  const height = closeup ? qrHeight(side) : 1.09;
+  const height = closeup ? qrHeight : 1.09;
   const radius = closeup ? scanDistance : 6.8;
   controls.minDistance = closeup ? scanDistance : overviewMinimum;
   controls.target.set(0, height, 0);
-  camera.position.set(0, height + (closeup ? 0 : .38), (side === 'front' ? 1 : -1) * radius);
+  camera.position.set(0, height + (closeup ? 0 : .38), -radius);
   controls.update();
   stage.render();
 }
 
-export function Candle3D({ color, ink, pattern, sticker, patternName, name, topColor, lid, qr, qrPalette, qrSide, coreColors }: Props) {
+export function Candle3D({ color, ink, pattern, sticker, patternName, placement, onPlacementChange, canPlace, topColor, lid, qr, qrPalette, coreColors }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
   const qrCanvas = useRef<HTMLCanvasElement>(null);
+  const decalSurface = useRef<THREE.Mesh | null>(null);
+  const drag = useRef<number | null>(null);
   const [fallback, setFallback] = useState(false);
-  const [revision, setRevision] = useState(0);
+  const [placing, setPlacing] = useState(false);
+  const [logos, setLogos] = useState<{ red: HTMLCanvasElement; white: HTMLCanvasElement; redImage: string; whiteImage: string }>();
   const [loadedSticker, setLoadedSticker] = useState<{ src: string; image: HTMLImageElement }>();
   const darkGlaze = ['#78513e', '#7a2e1e', '#586647'].includes(color.toLowerCase());
+  const placeMode = canPlace && placing && pattern !== 'plain';
+
+  useEffect(() => {
+    const source = new Image();
+    source.onload = () => {
+      const mask = document.createElement('canvas');
+      mask.width = source.naturalWidth;
+      mask.height = source.naturalHeight;
+      const ctx = mask.getContext('2d')!;
+      ctx.drawImage(source, 0, 0);
+      const pixels = ctx.getImageData(0, 0, mask.width, mask.height);
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        pixels.data[i + 3] = Math.min(255, Math.max(0, (247 - pixels.data[i + 1]) * 1.2));
+      }
+      ctx.putImageData(pixels, 0, 0);
+      const recolor = (color: string) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = mask.width;
+        canvas.height = mask.height;
+        const context = canvas.getContext('2d')!;
+        context.drawImage(mask, 0, 0);
+        context.globalCompositeOperation = 'source-in';
+        context.fillStyle = color;
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        return canvas;
+      };
+      const red = recolor('#941735');
+      const white = recolor('#ffffff');
+      setLogos({ red, white, redImage: red.toDataURL(), whiteImage: white.toDataURL() });
+    };
+    source.src = '/mien-huong/brand/wordmark.webp';
+    return () => { source.onload = null; };
+  }, []);
 
   useEffect(() => {
     const element = host.current;
@@ -248,17 +286,18 @@ export function Candle3D({ color, ink, pattern, sticker, patternName, name, topC
     vessel.add(cap);
 
     const labelCanvas = document.createElement('canvas');
-    labelCanvas.width = 1024;
-    labelCanvas.height = 512;
+    labelCanvas.width = 2048;
+    labelCanvas.height = 640;
     const ctx = labelCanvas.getContext('2d')!;
     const label = new THREE.CanvasTexture(labelCanvas);
     label.colorSpace = THREE.SRGBColorSpace;
     label.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const labelMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(.928, .928, .94, 60, 1, true, -.72, 1.44),
+      new THREE.CylinderGeometry(stickerSurface.radius, stickerSurface.radius, stickerSurface.height, 96, 1, true, -Math.PI, Math.PI * 2),
       new THREE.MeshBasicMaterial({ map: label, transparent: true, depthWrite: false, toneMapped: false }),
     );
-    labelMesh.position.y = 1.21;
+    labelMesh.position.y = stickerSurface.bottom + stickerSurface.height / 2;
+    decalSurface.current = labelMesh;
     vessel.add(labelMesh);
 
     const qrArc = qrSize / qrRadius;
@@ -266,6 +305,8 @@ export function Candle3D({ color, ink, pattern, sticker, patternName, name, topC
       new THREE.CylinderGeometry(qrRadius, qrRadius, qrSize, 32, 1, true, -qrArc / 2, qrArc),
       new THREE.MeshBasicMaterial({ toneMapped: false }),
     );
+    code.position.y = qrHeight;
+    code.rotation.y = Math.PI;
     code.visible = false;
     vessel.add(code);
 
@@ -294,15 +335,9 @@ export function Candle3D({ color, ink, pattern, sticker, patternName, name, topC
     observer.observe(element);
     viewer.current = { scene, body, wax, lid: cap, wick, label, ctx, controls, camera, vessel, core, layers, qr: code, render };
     resize();
-    let alive = true;
-    void Promise.all([
-      document.fonts.load('500 62px "Lora Variable"', 'Miên Hương Ắ Ề Ệ'),
-      document.fonts.load('500 44px "Be Vietnam Pro"', 'MIÊN HƯƠNG Ắ'),
-    ]).then(() => { if (alive) setRevision(value => value + 1); }).catch(() => {});
-
     return () => {
-      alive = false;
       viewer.current = null;
+      decalSurface.current = null;
       observer.disconnect();
       controls.dispose();
       scene.traverse(object => {
@@ -344,8 +379,13 @@ export function Candle3D({ color, ink, pattern, sticker, patternName, name, topC
     });
     stage.wick.position.y = coreColors ? 1.9 : 1.902;
     stage.wick.visible = !!coreColors || !lid;
-    paintLabel(stage, name, sticker ? 'plain' : pattern, ink, loadedSticker?.src===sticker ? loadedSticker?.image : undefined, darkGlaze);
-  }, [color, ink, name, pattern, sticker, loadedSticker, topColor, lid, revision, coreColors, darkGlaze]);
+    const image = loadedSticker?.src === sticker ? loadedSticker?.image : undefined;
+    paintLabel(stage, placement, sticker && !image ? 'plain' : pattern, ink, darkGlaze ? logos?.white : logos?.red, image, darkGlaze);
+  }, [color, ink, placement, pattern, sticker, loadedSticker, topColor, lid, logos, coreColors, darkGlaze]);
+
+  useEffect(() => {
+    if (viewer.current) viewer.current.controls.enabled = !placeMode;
+  }, [placeMode]);
 
   useEffect(() => {
     const stage = viewer.current;
@@ -354,10 +394,8 @@ export function Candle3D({ color, ink, pattern, sticker, patternName, name, topC
       if (stage.controls.minDistance === scanDistance) resetView(stage);
       return;
     }
-    stage.qr.rotation.y = qrSide === 'back' ? Math.PI : 0;
-    stage.qr.position.y = qrHeight(qrSide);
-    aimAtQr(stage, qrSide, stage.controls.minDistance === scanDistance);
-  }, [qr, qrSide]);
+    aimAtQr(stage, stage.controls.minDistance === scanDistance);
+  }, [qr]);
 
   useEffect(() => {
     const stage = viewer.current;
@@ -394,17 +432,41 @@ export function Candle3D({ color, ink, pattern, sticker, patternName, name, topC
     stage.render();
   }
 
+  function moveSticker(event: PointerEvent<HTMLDivElement>) {
+    const stage = viewer.current;
+    const surface = decalSurface.current;
+    if (!stage || !surface) return false;
+    const box = event.currentTarget.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(
+      2 * (event.clientX - box.left) / box.width - 1,
+      1 - 2 * (event.clientY - box.top) / box.height,
+    ), stage.camera);
+    const coordinate = ray.intersectObject(surface)[0]?.uv;
+    if (!coordinate) return false;
+    onPlacementChange(normalizeStickerPlacement({ ...placement, turn: coordinate.x - .5, height: coordinate.y }));
+    return true;
+  }
+
   const qrArtwork = qr && <QRCodeCanvas ref={qrCanvas} className={styles.fallbackQr} size={336} value={qr}
     marginSize={4} fgColor={qrPalette.ink} bgColor={qrPalette.ground} aria-hidden="true"/>;
 
   return (
     <>
-      <div className={styles.stage} ref={host} role="img" aria-label={fallback ? 'Hình minh họa nến' : 'Mô hình nến 3D, có thể xoay bằng thao tác kéo'}>
+      <div className={styles.stage} ref={host} role="img" data-placing={placeMode}
+        aria-label={fallback ? 'Hình minh họa nến' : placeMode ? 'Kéo để đặt họa tiết trên hũ' : 'Mô hình nến 3D, có thể xoay bằng thao tác kéo'}
+        onPointerDown={event => {
+          if (!placeMode || !event.isPrimary || event.button !== 0 || !moveSticker(event)) return;
+          drag.current = event.pointerId;
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={event => { if (drag.current === event.pointerId) moveSticker(event); }}
+        onLostPointerCapture={() => { drag.current = null; }}>
         {fallback && (
           coreColors ? <div className="feedback-core">{coreColors.map((tint,index)=><div key={index} style={{backgroundColor:tint}}/>)}</div> :
           <div className={styles.fallbackJar} style={{ backgroundColor: color, color: ink }} data-has-qr={!!qr} data-dark-glaze={darkGlaze}>
-            <span>MIÊN HƯƠNG</span><strong>{name || 'Dệt Hương'}</strong>
-            {sticker ? <div className={styles.fallbackSticker} style={{backgroundImage:`url(${sticker})`}} role="img" aria-label={patternName}/> : <span>{pattern === 'plain' ? '180 G' : patternName}</span>}
+            {logos && <div className={styles.fallbackLogo} style={{backgroundImage:`url(${darkGlaze ? logos.whiteImage : logos.redImage})`}} />}
+            {sticker ? <div className={styles.fallbackSticker} style={{backgroundImage:`url(${sticker})`, transform:`scale(${placement.scale})`}} role="img" aria-label={patternName}/> : pattern !== 'plain' && <span>{patternName}</span>}
             {qrArtwork}
           </div>
         )}
@@ -418,8 +480,21 @@ export function Candle3D({ color, ink, pattern, sticker, patternName, name, topC
           }}>Về góc đầu</button>
           <button type="button" className="option" onClick={() => rotate(Math.PI / 4)}>Xoay phải</button>
           {qr && !coreColors && <button type="button" className="option" onClick={() => {
-            if (viewer.current) aimAtQr(viewer.current, qrSide, true);
+            if (viewer.current) aimAtQr(viewer.current, true);
           }}>Phóng mã QR trên hũ</button>}
+        </div>
+      )}
+      {canPlace && pattern !== 'plain' && (
+        <div className={styles.stickerControls} aria-label="Vị trí và kích thước họa tiết">
+          {!fallback && <button type="button" className="option" aria-pressed={placeMode} onClick={() => setPlacing(!placing)}>{placeMode ? 'Xong vị trí' : 'Di chuyển họa tiết'}</button>}
+          <label>Kích thước họa tiết<input type="range" min=".4" max="1.45" step=".01" value={placement.scale}
+            onChange={event => onPlacementChange({ ...placement, scale: Number(event.target.value) })} /></label>
+          {placeMode && <><p>Kéo trên thân hũ để đặt họa tiết, dùng các nút xoay để chọn mặt khác.</p>
+            <label>Xoay vị trí quanh hũ<input type="range" min="-.5" max=".49" step=".01" value={placement.turn}
+              onChange={event => onPlacementChange({ ...placement, turn: Number(event.target.value) })} /></label>
+            <label>Độ cao trên hũ<input type="range" min=".06" max=".94" step=".01" value={placement.height}
+              onChange={event => onPlacementChange({ ...placement, height: Number(event.target.value) })} /></label></>}
+          <button type="button" className="option" onClick={() => onPlacementChange(defaultStickerPlacement)}>Đặt lại họa tiết</button>
         </div>
       )}
     </>

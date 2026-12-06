@@ -282,6 +282,13 @@
 
 .stage > canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .stage > canvas:active { cursor: grabbing; }
+.stage[data-placing='true'] > canvas { cursor: move; }
+.stickerControls { display: grid; gap: .55rem; margin: .65rem 0; padding: .75rem; border: 1px solid var(--studio-edge); }
+.stickerControls label { display: grid; font-size: .8rem; }
+.stickerControls input { width: 100%; accent-color: var(--brand-burgundy); }
+.stickerControls p { font-size: .76rem; }
+.detachedQr { width: fit-content; display: grid; justify-items: center; gap: .3rem; margin: .75rem auto; padding: .65rem; border: 1px solid var(--studio-edge); border-radius: .45rem; background: var(--studio-paper); font-size: .78rem; }
+.fallbackLogo { width: clamp(3rem, 10vw, 7rem); aspect-ratio: 760 / 413; margin-inline: auto; background: center / contain no-repeat; }
 .viewControls { justify-content: center; margin-top: .5rem; }
 .viewControls button { min-height: 37px; font-size: .73rem; padding-inline: .55rem; }
 .fallbackJar {
@@ -345,6 +352,8 @@
 }
 .stickerGrid img { width: 100%; height: clamp(2.65rem, 6vw, 4.65rem); padding: .15rem; object-fit: contain; }
 .packageGrid { grid-template-columns: repeat(2,minmax(0,1fr)); min-width: 0; }
+.packageGroups { display: grid; gap: 1rem; }
+.packageGrid > legend { margin-bottom: .5rem; font-size: .88rem; font-weight: 600; }
 .packageChoice { overflow: hidden; cursor: pointer; }
 .packageChoice > img { width: 100%; aspect-ratio: 4/3; height: auto; display: block; object-fit: cover; }
 .packageChoice > span { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .25rem .42rem; padding: .5rem; align-items: start; }

@@ -28,7 +28,7 @@ export function SiteHeader() {
   const navLinks = routes.map(([label, href, englishLabel, englishHref]) => (
     <Link
       key={href}
-      href={english ? englishHref : href}
+      href={english ? englishHref : href === '/about' ? '/about#cau-chuyen-thuong-hieu' : href}
       aria-current={!english && (pathname===href || href!=='/' && pathname.startsWith(href+'/')) ? 'page' : undefined}
       onClick={close}
     >

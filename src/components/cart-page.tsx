@@ -31,8 +31,10 @@ export function CartPage() {
                   <div>
                     <h2>{item.name}</h2>
                     <p>{item.detail}</p><p>Đơn giá {formatPrice(item.price)}</p>
-                    {item.selection&&<Link className="text-link" href={editHref(item)}>Chỉnh sửa</Link>}
-                    {item.selection?.kind === 'studio' && item.selection.qrId && <Link className="text-link" href={'/memory/' + item.selection.qrId}>Xem thông điệp QR</Link>}
+                    {item.selection && <div className="cart-line-links">
+                      <Link className="text-link" href={editHref(item)}>Chỉnh sửa</Link>
+                      {item.selection.kind === 'studio' && item.selection.qrId && <Link className="text-link" href={'/memory/' + item.selection.qrId}>Xem thông điệp QR</Link>}
+                    </div>}
                     <div className="quantity-control">
                       <button type="button" aria-label={'Giảm số lượng ' + item.name} disabled={item.quantity <= 1} onClick={() => saveCart(items.map(entry => entry.id === item.id ? { ...entry, quantity: entry.quantity - 1 } : entry))}>−</button>
                       <output>{item.quantity}</output>

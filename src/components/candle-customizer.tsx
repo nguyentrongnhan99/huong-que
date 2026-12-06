@@ -13,6 +13,7 @@ import { formatPrice, imageUrl } from '@/lib/data';
 import { moods, scentFamilies } from '@/lib/scent-profile';
 import {
   getStudioPattern, getStudioPrice, getStudioScent, getWaxColor, isStudioMotif, isStudioRecipe, isTestedStudioRecipe,
+  defaultStickerPlacement, getStudioPackageVariant, normalizeStickerPlacement, type StickerPlacement, type StudioQrPlacement,
   studioBasePrice, studioGlazes, studioLayers, studioPackagingForEdit, studioPackagingOptions, studioPatterns, studioScents, studioSuggestions,
   toSampleSlug, waxColors, type WaxLayer,
 } from '@/lib/studio';
@@ -32,25 +33,29 @@ const draftKey = 'mien-huong-studio-draft-v2';
 const whiteLayer = (scentId: string): WaxLayer => ({ scentId, waxColorId: 'white' });
 
 type Design = {
-  layers: WaxLayer[]; glaze: string; pattern: string; packaging: string; quantity: number;
+  layers: WaxLayer[]; glaze: string; pattern: string; placement: StickerPlacement; packaging: string; packagingVariant?: string; quantity: number;
   name: string; story: string; message: string; voiceId: string;
-  qrSide: 'front' | 'back';
+  qrSide: StudioQrPlacement;
 };
-type SavedDraft = Pick<Design,'layers'|'glaze'|'pattern'|'packaging'|'quantity'> & {
+type SavedDraft = Pick<Design,'layers'|'glaze'|'pattern'|'packaging'|'packagingVariant'|'quantity'> & {
   schemaVersion: 2; currentStep: number; updatedAt: string; entry?: 'memory'|'preference';
-  shape?: string;
+  shape?: string; placement?: StickerPlacement; qrSide?: StudioQrPlacement;
 };
 type StudioSelection = Extract<CartSelection,{kind:'studio'}>;
 type VoiceQr = { id: string; url: string };
 
 function initialDesign(scent: string, edit?: CartItem): Design {
   const choice = edit?.selection as StudioSelection | undefined;
+  const packaging = studioPackagingForEdit(choice?.packaging ?? 'standard');
   return {
     layers: choice?.layers ?? choice?.scents.map(whiteLayer) ?? [whiteLayer(scent)],
     glaze: choice?.glaze ?? 'ivory', pattern: getStudioPattern(choice?.pattern ?? '')?.id ?? 'plain',
-    packaging: studioPackagingForEdit(choice?.packaging ?? 'standard'), name: choice?.name === 'Dệt Hương' ? '' : choice?.name ?? '',
+    placement: normalizeStickerPlacement(choice?.placement),
+    packaging, packagingVariant: getStudioPackageVariant(packaging, choice?.packagingVariant)?.id ??
+      studioPackagingOptions.find(option => option.id === packaging)?.variants[0].id,
+    name: choice?.name === 'Dệt Hương' ? '' : choice?.name ?? '',
     quantity: edit?.quantity ?? 1, story: choice?.story ?? '', message: choice?.message ?? '',
-    voiceId: choice?.voiceId ?? '', qrSide: choice?.qrSide ?? 'front',
+    voiceId: choice?.voiceId ?? '', qrSide: choice?.qrSide === 'label' ? 'label' : 'back',
   };
 }
 
@@ -88,7 +93,7 @@ function Studio({ scent, edit }: { scent: string; edit?: CartItem }) {
   const [status, setStatus] = useState(() => {
     const previous = edit?.selection as StudioSelection | undefined;
     return previous && (previous.shape === 'low' || previous.packaging !== studioPackagingForEdit(previous.packaging))
-      ? 'Thiết kế đang dùng dáng hũ và hai lựa chọn hộp hiện có. Hãy xem lại trước khi cập nhật giỏ.'
+      ? 'Thiết kế đã được chuyển sang dáng hũ và nhóm hộp hiện có. Hãy xem lại trước khi cập nhật giỏ.'
       : '';
   });
   const [error, setError] = useState('');
@@ -107,6 +112,8 @@ function Studio({ scent, edit }: { scent: string; edit?: CartItem }) {
   const glaze = studioGlazes.find(item => item.id === design.glaze) ?? studioGlazes[0];
   const pattern = getStudioPattern(design.pattern);
   const packaging = studioPackagingOptions.find(item=>item.id===design.packaging);
+  const packageVariant = getStudioPackageVariant(design.packaging, design.packagingVariant);
+  const packageLabel = packageVariant ? `${packaging?.name} – ${packageVariant.name}` : packaging?.name;
   const price = getStudioPrice(design.pattern, design.packaging);
   const validRecipe = isStudioRecipe(design.layers.map(layer => layer.scentId)) && design.layers.every(layer => getWaxColor(layer.waxColorId));
   const validJar = isStudioMotif(design.glaze, design.pattern);
@@ -206,7 +213,8 @@ function Studio({ scent, edit }: { scent: string; edit?: CartItem }) {
       const draft: SavedDraft = {
         schemaVersion: 2, updatedAt: new Date().toISOString(), currentStep: step, layers: design.layers,
         entry: entry || undefined,
-        glaze: design.glaze, pattern: design.pattern, packaging: design.packaging, quantity: design.quantity,
+        glaze: design.glaze, pattern: design.pattern, placement: design.placement, qrSide: design.qrSide,
+        packaging: design.packaging, packagingVariant: design.packagingVariant, quantity: design.quantity,
       };
       localStorage.setItem(draftKey, JSON.stringify(draft));
       setStatus('Đã lưu trên trình duyệt này.');
@@ -227,7 +235,10 @@ function Studio({ scent, edit }: { scent: string; edit?: CartItem }) {
       setEntry(draft.entry === 'memory' ? 'memory' : 'preference');
       const quantity = Math.max(1, Math.min(99, Math.trunc(Number(draft.quantity)) || 1));
       const stepNumber = Math.max(0, Math.min(steps.length - 1, Math.trunc(Number(draft.currentStep)) || 0));
-      setDesign({ ...initialDesign(scent), layers, glaze: glazeId, pattern: motif, packaging: packageId, quantity });
+      setDesign({ ...initialDesign(scent), layers, glaze: glazeId, pattern: motif, packaging: packageId,
+        packagingVariant: getStudioPackageVariant(packageId, draft.packagingVariant)?.id ??
+          studioPackagingOptions.find(option => option.id === packageId)?.variants[0].id,
+        placement: normalizeStickerPlacement(draft.placement), qrSide: draft.qrSide === 'label' ? 'label' : 'back', quantity });
       setShowVoice(false);
       setMemory(undefined);
       setQrFailure(undefined);
@@ -269,9 +280,10 @@ function Studio({ scent, edit }: { scent: string; edit?: CartItem }) {
       const text = design.layers.map((layer,i) => (design.layers.length > 1 ? studioLayers[i]+': ' : '') + getStudioScent(layer.scentId)?.name + ' / ' + getWaxColor(layer.waxColorId)?.name);
       addToCart({
         id:'studio-'+crypto.randomUUID(), name, price, image:imageUrl('photo-1603006905003-be475563bc59',500),
-        detail:['Dệt Hương 180 g',...text,glaze.name,pattern?.name,packaging?.name].join(' · '),
+        detail:['Dệt Hương 180 g',...text,glaze.name,pattern?.name,packageLabel].join(' · '),
         selection:{kind:'studio',name,story:legacyQr?.shareStory ? legacyQr.story : '',scents:design.layers.map(layer=>layer.scentId),
-          layers:design.layers,glaze:design.glaze,pattern:design.pattern,packaging:design.packaging,
+          layers:design.layers,glaze:design.glaze,pattern:design.pattern,placement:design.pattern==='plain'?undefined:design.placement,
+          packaging:design.packaging,packagingVariant:packageVariant?.id,
           message:printedMessage || undefined,voiceId:voiceId || undefined,qrId:recording?.id ?? legacyQr?.qrId,
           shareStory:legacyQr?.shareStory,qrVoiceOnly:!!recording,qrSide:design.qrSide},
       }, design.quantity, edit?.id);
@@ -302,10 +314,14 @@ function Studio({ scent, edit }: { scent: string; edit?: CartItem }) {
     )}</ol></nav>
     <div className={styles.columns + ' v2-studio-columns'}>
       <aside className={styles.preview + ' v2-preview'} aria-label="Xem trước thiết kế">
-        <Candle3D color={glaze.color} ink={glaze.ink} pattern={design.pattern} patternName={pattern?.name} sticker={pattern?.image} name={name}
+        <Candle3D color={glaze.color} ink={glaze.ink} pattern={design.pattern} patternName={pattern?.name} sticker={pattern?.image}
+          placement={design.placement} canPlace={step===2} onPlacementChange={placement=>setDesign(current=>({...current,placement}))}
           topColor={getWaxColor(design.layers[0].waxColorId)?.hex} lid={lid}
           coreColors={step===0 ? design.layers.map(layer=>getWaxColor(layer.waxColorId)?.hex ?? '#FAF8F2') : undefined}
-          qr={step>0 ? memoryUrl : undefined} qrPalette={glaze.qr} qrSide={design.qrSide}/>
+          qr={step>0 && design.qrSide==='back' ? memoryUrl : undefined} qrPalette={glaze.qr}/>
+        {activeMemory && step>0 && design.qrSide==='label' && <figure className={styles.detachedQr}>
+          <QRCodeCanvas size={132} marginSize={4} value={activeMemory.url} title="Nhãn QR rời" /><figcaption>Nhãn QR rời</figcaption>
+        </figure>}
         {step===0 ? <WaxLayers layers={design.layers}/> : <button type="button" className="option" onClick={()=>setLid(!lid)}>{lid?'Mở nắp xem mặt sáp':'Đậy nắp'}</button>}
         {activeMemory && step>0 && <details className={styles.qrBox}>
           <summary>Mở mã QR để quét</summary>
@@ -316,7 +332,7 @@ function Studio({ scent, edit }: { scent: string; edit?: CartItem }) {
           </div>
         </details>}
         <p className={styles.help}>Mô hình minh họa. Màu sắc thực tế có thể khác trên màn hình.</p>
-        <div className="v2-preview-total"><strong>{name}</strong><span>180 g · {packaging?.name}</span><strong>{formatPrice(price*design.quantity)}</strong></div>
+        <div className="v2-preview-total"><strong>{name}</strong><span>180 g · {packageLabel}</span><strong>{formatPrice(price*design.quantity)}</strong></div>
         <div className="feedback-card-actions">
           <button className="btn" type="button" disabled={!valid||busy||voiceBusy} onClick={()=>void finish('cart')}><ShoppingBag size={16}/>{edit?'Cập nhật giỏ':'Thêm vào giỏ'}</button>
           {!edit && <button className="btn btn-outline" type="button" disabled={!valid||busy||voiceBusy} onClick={()=>void finish('checkout')}>Mua ngay</button>}
@@ -348,7 +364,7 @@ function Studio({ scent, edit }: { scent: string; edit?: CartItem }) {
         {step===2 && <>
           <div className={styles.stickerGrid} role="group" aria-label="Họa tiết hũ gốm">
             {studioPatterns.map(item=><button type="button" key={item.id} aria-pressed={item.id===design.pattern}
-              onClick={()=>update({pattern:item.id===design.pattern?'plain':item.id})}>
+              onClick={()=>update({pattern:item.id===design.pattern?'plain':item.id,placement:defaultStickerPlacement})}>
               <Image src={item.image} alt="" width={110} height={110} sizes="(max-width: 700px) 26vw, 110px"/>
               <span>{item.name}</span>
             </button>)}
@@ -364,25 +380,29 @@ function Studio({ scent, edit }: { scent: string; edit?: CartItem }) {
           {!showVoice && <button className="option" type="button" onClick={()=>setShowVoice(true)}>Ghi âm lời nhắn (tùy chọn)</button>}
           {showVoice && <><p className={styles.help}>Ai có mã QR hoặc đường dẫn đều có thể nghe bản ghi.</p>
             <VoiceGreeting voiceId={design.voiceId} onChange={id=>update({voiceId:id})} onBusy={setVoiceBusy}/>
-            {voiceId && <><label>Vị trí mã QR<select value={design.qrSide} onChange={event=>update({qrSide:event.target.value==='front'?'front':'back'})}><option value="front">Mặt trước</option><option value="back">Mặt sau</option></select></label>
+            {voiceId && <><label>Vị trí mã QR<select value={design.qrSide} onChange={event=>update({qrSide:event.target.value==='label'?'label':'back'})}><option value="back">Mặt sau hũ</option><option value="label">Nhãn QR rời</option></select></label>
             {activeMemory ? <Link href={activeMemory.url} className="text-link" target="_blank" rel="noreferrer">Nghe thử từ mã QR</Link> : qrError
               ? <div><p className={styles.error} role="alert">{qrError}</p><button type="button" className="option" onClick={()=>{setQrFailure(undefined);setQrRetry(attempt=>attempt+1)}}>Thử tải mã QR lại</button></div>
-              : <p className={styles.help} role="status">Đang đưa mã QR lên hũ…</p>}</>}
+              : <p className={styles.help} role="status">Đang chuẩn bị mã QR…</p>}</>}
           </>}
         </>}
-        {step===4 && <fieldset className={styles.packageGrid}><legend className="sr-only">Chọn hộp quà</legend>
-          {studioPackagingOptions.map(item=><label key={item.id} className={styles.packageChoice}>
-            <Image src={item.image} alt="" width={320} height={240} sizes="(max-width: 700px) 40vw, 260px"/>
-            <span><input type="radio" name="studio-package" checked={item.id===design.packaging} onChange={()=>update({packaging:item.id})}/>
-              <strong>{item.name}</strong><span className={styles.packagePrice}>{item.price?'+'+formatPrice(item.price):formatPrice(0)}</span>
-            </span>
-          </label>)}
-        </fieldset>}
+        {step===4 && <div className={styles.packageGroups}>
+          {studioPackagingOptions.map(item=><fieldset key={item.id} className={styles.packageGrid}>
+            <legend>{item.name} · {item.price?'+'+formatPrice(item.price):formatPrice(0)}</legend>
+            {item.variants.map((variant,index)=><label key={variant.id} className={styles.packageChoice}>
+              <Image src={`/mien-huong/packaging/${variant.id}.webp`} alt="" width={320} height={240} sizes="(max-width: 700px) 40vw, 240px"/>
+              <span><input type="radio" name="studio-package" checked={item.id===design.packaging && (packageVariant?.id===variant.id || !packageVariant && index===0)}
+                onChange={()=>update({packaging:item.id,packagingVariant:variant.id})}/>
+                <strong>{variant.name}</strong>
+              </span>
+            </label>)}
+          </fieldset>)}
+        </div>}
         {step===5 && <>
           <div className="v2-review"><div><strong>Hương và màu sáp</strong><WaxLayers layers={design.layers}/><button className="text-link" onClick={()=>go(0)}>Chỉnh sửa hương</button></div>
           <div><strong>Hũ gốm · 180 g</strong><p>{glaze.name} · {pattern?.name ?? 'Men trơn'}</p><div className={styles.controlRow}><button className="text-link" onClick={()=>go(1)}>Sửa men</button><button className="text-link" onClick={()=>go(2)}>Sửa họa tiết</button></div></div>
           <div><strong>{name}</strong><p>{design.message || 'Không thêm lời nhắn'}</p><button className="text-link" onClick={()=>go(3)}>Sửa thông điệp</button></div>
-          <div><strong>{packaging?.name ?? 'Chưa chọn hộp'}</strong><p>Giá nến {formatPrice(studioBasePrice)} · Phụ phí {formatPrice(packaging?.price ?? 0)}</p><button className="text-link" onClick={()=>go(4)}>Sửa hộp</button></div></div>
+          <div><strong>{packageLabel ?? 'Chưa chọn hộp'}</strong><p>Giá nến {formatPrice(studioBasePrice)} · Phụ phí {formatPrice(packaging?.price ?? 0)}</p><button className="text-link" onClick={()=>go(4)}>Sửa hộp</button></div></div>
           <label>Số lượng<input type="number" min={1} max={99} value={design.quantity} onChange={event=>update({quantity:Math.min(99,Math.max(1,Math.trunc(Number(event.target.value))||1))})}/></label>
           {!valid && <p className={styles.error}>Hãy chỉnh lại hương, màu hoặc họa tiết trước khi thêm vào giỏ.</p>}
         </>}

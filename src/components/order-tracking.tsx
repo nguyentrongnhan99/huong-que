@@ -39,7 +39,13 @@ export function OrderTracking({ code }: { code: string }) {
         <button className="btn" disabled={busy}>{busy ? 'Đang tìm…' : 'Tra cứu'}</button>
       </form>
       {message && <p className="notice" role="alert">{message}</p>}
-      {order && <div className="receipt-details" role="status"><h2>{orderStatus[order.status] || order.status}</h2><p>Mã đơn {order.order_code}</p><p>Ngày nhận mong muốn {order.delivery_date.split('-').reverse().join('/')}</p><strong>{formatPrice(Number(order.total_amount))}</strong></div>}
+      {order && <div className="receipt-details" role="status">
+        <h2>{orderStatus[order.status] || order.status}</h2><p>Mã đơn {order.order_code}</p>
+        {order.payment_method && <p>Thanh toán thử nghiệm · {order.payment_method}</p>}
+        <p>Trạng thái giao hàng mô phỏng · {order.status === 'paid' ? 'Chờ chuẩn bị' : orderStatus[order.status] || order.status}</p>
+        <p>Ngày nhận mong muốn {order.delivery_date.split('-').reverse().join('/')}</p>
+        <strong>{formatPrice(Number(order.total_amount))}</strong>
+      </div>}
     </div>
   );
 }

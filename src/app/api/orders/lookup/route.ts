@@ -9,7 +9,7 @@ export async function POST(request: Request) {
       return Response.json({ error: 'Vui lòng nhập mã đơn và email đã dùng khi đặt hàng.' }, { status: 400 });
     }
     const [rows] = await getPool().execute(
-      "SELECT order_code,total_amount,DATE_FORMAT(delivery_date,'%Y-%m-%d') AS delivery_date,status FROM orders WHERE order_code=? AND customer_email=? LIMIT 1",
+      "SELECT order_code,total_amount,DATE_FORMAT(delivery_date,'%Y-%m-%d') AS delivery_date,status,payment_method FROM orders WHERE order_code=? AND customer_email=? LIMIT 1",
       [code, email],
     );
     const order = (rows as unknown[])[0];

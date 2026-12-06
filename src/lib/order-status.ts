@@ -11,4 +11,5 @@ export type OrderSummary = {
   total_amount: number;
   delivery_date: string;
   status: string;
+  payment_method?: string;
 };

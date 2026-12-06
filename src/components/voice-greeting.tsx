@@ -168,7 +168,7 @@ export function VoiceGreeting({ voiceId, onChange, onBusy }: Props) {
           setStatus('Đã bỏ đoạn ghi âm khỏi thiết kế.');
         }}>Bỏ bản ghi</button>}
       </div>
-      <p className={styles.help}>Tối đa 29 giây. Mã QR sẽ hiện trên hũ sau khi âm thanh được lưu.</p>
+      <p className={styles.help}>Tối đa 29 giây. Mã QR sẽ hiện ở vị trí bạn chọn sau khi âm thanh được lưu.</p>
       {status && <p className={styles.help} role="status">{status}</p>}
       {voiceId && <audio controls preload="metadata" aria-label="Nghe lại lời nhắn" src={`/api/voice/${voiceId}`} />}
     </div>

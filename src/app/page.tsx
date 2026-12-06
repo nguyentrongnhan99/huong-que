@@ -23,12 +23,18 @@ const community = [
   ['25+', 'Tỉnh thành có dấu chân Miên Hương'],
 ];
 
+const communityFeedback = [
+  ["Mùi hương của những ngày bên bà","Mùi bồ kết khiến mình nhớ đến những buổi chiều bà ngồi gội đầu ngoài sân. Một mùi hương tưởng chừng đã quên, vậy mà khi thắp nến lên, mọi thứ lại ùa về.","Minh Anh · 22 tuổi, Hà Nội","Sản phẩm: Hương tóc người thương - BST “Nếp nhà xưa”"],
+  ["Một món quà gửi về nhà","Mình đi học xa nhà nên muốn gửi mẹ một món quà thật riêng. Mình kể về căn bếp ngày xưa, chọn mùi hương và thu âm lời chúc. Mẹ có thể nghe giọng mình mỗi khi quét mã QR trên nến.","Phương Linh · 21 tuổi, Du học","Sản phẩm: Dệt Hương – Memory Studio"],
+  ["Một chút Việt Nam trong căn phòng nhỏ","Mình thích cách Miên Hương đưa những mùi hương rất Việt vào một sản phẩm hiện đại. Chiếc hũ gốm cũng đẹp đến mức khi dùng hết nến, mình vẫn muốn giữ lại để trang trí bàn làm việc.","Hoàng Nam · 27 tuổi, TP. Hồ Chí Minh","Sản phẩm: Hương góc phố - BST “Phố Thị”"],
+] as const;
+
 export default function Home() {
   const stories = featured.flatMap(slug => products.find(item => item.slug === slug) ?? []);
   return (
     <>
       <BrandHero home>
-        <p>Những mùi hương thân thuộc từ miền ký ức Việt, được thắp lên theo dấu ấn riêng của mỗi người.</p>
+        <p>Giữ gìn hồn Việt qua từng làn hương, thắp sáng ký ức trong từng ngọn nến</p>
         <div className={styles.actions}>
           <Link className="btn" href="/studio">Dệt hương ngay <ArrowRight size={16} aria-hidden="true" /></Link>
           <Link className="btn btn-outline" href="/collections">Khám phá bộ sưu tập</Link>
@@ -118,6 +124,11 @@ export default function Home() {
           <p>Cùng Miên Hương lưu giữ những điều thân thuộc, kể lại những câu chuyện chưa phai và trao gửi yêu thương qua từng ngọn nến.</p>
           <blockquote>Có những ký ức không cần gọi tên, chỉ cần một mùi hương để tìm về.</blockquote>
           <dl>{community.map(([value, label]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          <div className={styles.communityFeedback} aria-label="Chia sẻ từ cộng đồng">
+            {communityFeedback.map(([title, quote, person, product]) => (
+              <figure key={title}><h3>{title}</h3><blockquote>“{quote}”</blockquote><figcaption><strong>{person}</strong><span>{product}</span></figcaption></figure>
+            ))}
+          </div>
         </div>
       </section>
     </>

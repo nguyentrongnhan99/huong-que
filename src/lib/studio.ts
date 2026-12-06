@@ -77,14 +77,40 @@ export function getStudioPattern(id: string): StudioPattern | undefined {
 }
 
 export const studioPackagingOptions = [
-  { ...getPackaging('standard')!, image: '/mien-huong/studio/standard-packaging.webp' },
-  { ...getPackaging('gift')!, image: '/mien-huong/studio/gift-packaging.webp' },
-] as const;
+  { ...getPackaging('standard')!, variants: [
+    { id: 'ivory', name: 'Ngà' }, { id: 'red', name: 'Đỏ' }, { id: 'yellow', name: 'Vàng' },
+    { id: 'green', name: 'Xanh mạ' }, { id: 'indigo', name: 'Xanh chàm' },
+  ] },
+  { ...getPackaging('gift')!, variants: [
+    { id: 'ceramic', name: 'Gốm Bát Tràng' }, { id: 'ribbon', name: 'Hộp thắt nơ' },
+    { id: 'brocade', name: 'Gấm lụa' }, { id: 'lacquer', name: 'Sơn mài' }, { id: 'countryside', name: 'Đồng quê' },
+  ] },
+];
+
+export function getStudioPackageVariant(packaging: string, variant?: string) {
+  return studioPackagingOptions.find(item => item.id === packaging)?.variants.find(item => item.id === variant);
+}
 
 export function studioPackagingForEdit(id: string) {
   if (id === 'standard' || !getPackaging(id)) return studioPackagingOptions[0].id;
   return studioPackagingOptions[1].id;
 }
+
+export type StickerPlacement = { turn: number; height: number; scale: number };
+export const defaultStickerPlacement: StickerPlacement = { turn: .18, height: .54, scale: .72 };
+
+export function normalizeStickerPlacement(placement?: Partial<StickerPlacement>): StickerPlacement {
+  return {
+    turn: typeof placement?.turn === 'number' && Number.isFinite(placement.turn)
+      ? ((placement.turn + .5) % 1 + 1) % 1 - .5 : defaultStickerPlacement.turn,
+    height: typeof placement?.height === 'number' && Number.isFinite(placement.height)
+      ? Math.min(.94, Math.max(.06, placement.height)) : defaultStickerPlacement.height,
+    scale: typeof placement?.scale === 'number' && Number.isFinite(placement.scale)
+      ? Math.min(1.45, Math.max(.4, placement.scale)) : defaultStickerPlacement.scale,
+  };
+}
+
+export type StudioQrPlacement = 'back' | 'label';
 
 export const studioBasePrice = pricing.studio;
 export const studioLayers = ['Tầng trên', 'Tầng giữa', 'Tầng dưới'] as const;
