@@ -173,10 +173,3 @@ export const storyIntroduction = {
     "Bởi mùi hương cũng biết kể chuyện. Chỉ cần ta đủ thong thả để lắng nghe."
   ]
 };
-
-export const collectionStories: Record<string, string> = {
-  "nep-nha-xua": "Nhà là nơi những điều bình dị cũng có tên gọi của yêu thương.\n\nCó những căn nhà được xây bằng gạch ngói, cũng có những căn nhà được dựng nên từ mùi hương. Một chút bồ kết, một làn khói trầm, một ấm trà vừa rót hay chiếc chăn còn thơm nắng. Qua bao mùa mưa nắng của đời người, những điều giản dị ấy vẫn âm thầm giữ cho hai tiếng quê nhà nguyên vẹn.",
-  "huong-toc-nguoi-thuong": "Ngày còn bé, cứ mỗi chiều cuối tuần, bà sẽ nhóm bếp, nướng mấy quả bồ kết cho thơm, rồi thả vào nồi nước vài mảnh vỏ bưởi đã phơi khô và một nắm hương nhu hái sau vườn.\n\nNhững chiều mẹ gội đầu, cả khoảng hiên nhà như thơm hơn thường lệ. Mẹ ngồi gỡ từng lọn tóc rối, còn tôi bên cạnh, líu lo kể những chuyện chẳng đâu vào đâu ở trường. Gió đưa hương bồ kết thoảng qua, dịu dàng và thân thuộc.",
-  "tram-thom-nep-nha": "Chiều ba mươi, mâm ngũ quả đã bày, bánh chưng vừa vớt, cả nhà quây quần trước bàn thờ tổ tiên. Người lớn thành kính thắp hương, trẻ nhỏ chắp tay cầu mong một năm mới bình an.\n\nLàn khói trầm nhẹ nhàng lan khắp gian nhà, quyện cùng hương gỗ cũ và chút se lạnh cuối năm. Một mùi hương vừa thiêng liêng, vừa thân thuộc.\n\nDường như phải đến khi nén nhang trầm được thắp lên, Tết mới thực sự về trong nếp nhà Việt.",
-  "tra-man": "Ngày bé, tôi từng lén nhấp một ngụm trà của ông rồi nhăn mặt vì đắng. Ông cười, bảo cứ thong thả mà uống, vị ngọt còn ở phía sau.\n\nHương trà xanh chan chát, thoảng chút hoa nhài, theo làn hơi ấm lan khắp mái hiên còn đọng sương sớm.\n\nSau này, giữa những ngày tất bật, tôi mới thấm lời ông. Trà cũng như đời, đôi khi phải đủ chậm rãi mới cảm nhận được vị ngọt."
-};

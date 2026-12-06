@@ -1,6 +1,6 @@
 import type { CartItem } from '@/lib/cart';
 import { getPackaging } from '@/lib/packaging';
-import { getStudioScent, getWaxColor, studioGlazes, studioLayers, studioPatterns, studioShapes } from '@/lib/studio';
+import { getStudioPattern, getStudioScent, getWaxColor, studioGlazes, studioLayers, studioShapes } from '@/lib/studio';
 
 export function ProductionSheet({ orderCode, items }: { orderCode: string; items: unknown }) {
   let lines: unknown = items;
@@ -15,7 +15,7 @@ export function ProductionSheet({ orderCode, items }: { orderCode: string; items
     const layers=design.layers ?? design.scents.map(scentId=>({scentId,waxColorId:'white'}));
     const shape=studioShapes.find(option=>option.id===(design.shape ?? 'classic'))?.name;
     const glaze=studioGlazes.find(option=>option.id===design.glaze)?.name;
-    const motif=studioPatterns.find(option=>option.id===design.pattern)?.name;
+    const motif=getStudioPattern(design.pattern)?.name;
     const card=[
       design.name + ' × ' + item.quantity,
       'Dáng hũ: ' + (shape ?? design.shape),

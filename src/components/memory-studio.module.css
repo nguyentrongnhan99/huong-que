@@ -1,10 +1,26 @@
+.hero {
+  scroll-margin-top: 5rem;
+  padding: clamp(3rem, 8vw, 6rem) 1rem;
+  text-align: center;
+  background: var(--brand-ivory, #F5EFE5);
+  color: var(--brand-wood, #3E2C23);
+}
+
+.hero h1 { margin: 0; }
+.hero img { display: block; width: min(80vw, 450px); height: auto; margin-inline: auto; }
+.hero p { margin: .8rem auto 1.5rem; max-width: 40rem; }
+.entry { text-align: center; }
+.entry h2 { scroll-margin-top: 6rem; font-size: clamp(1.5rem, 4vw, 2.3rem); }
+.entry h2:focus { outline: none; }
+.entry .controlRow { justify-content: center; }
+
 .studio {
-  --studio-ink: #283c32;
-  --studio-muted: #645d50;
-  --studio-edge: #e0d7c6;
-  --studio-paper: #fffcf5;
-  --studio-fill: #f5efe3;
-  --studio-olive: #526146;
+  --studio-ink: var(--brand-wood, #3E2C23);
+  --studio-muted: #6C6156;
+  --studio-edge: var(--brand-line, #DFD5C7);
+  --studio-paper: var(--brand-porcelain, #FAF8F2);
+  --studio-fill: var(--brand-ivory, #F5EFE5);
+  --studio-olive: var(--brand-moss, #586647);
   padding-bottom: 1.5rem;
 }
 
@@ -261,7 +277,7 @@
   width: 100%;
   height: clamp(245px, 27vw, 395px);
   overflow: hidden;
-  background: radial-gradient(ellipse at center 45%, #f7efe0, #e2d6bd);
+  background: radial-gradient(ellipse at center 45%, var(--brand-porcelain, #FAF8F2), var(--brand-ivory, #F5EFE5));
 }
 
 .stage > canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
@@ -285,6 +301,56 @@
 
 .fallbackJar span { font-size: .65rem; }
 .fallbackJar strong { font-family: var(--serif); overflow-wrap: anywhere; }
+.fallbackSticker {
+  width: 3rem;
+  height: 3rem;
+  margin-inline: auto;
+  background: center / contain no-repeat;
+}
+.fallbackJar[data-dark-glaze='true'] .fallbackSticker { filter: drop-shadow(0 0 1px #F9F4E8D9); }
+.fallbackQr {
+  width: clamp(2.6rem, 8vw, 4.2rem);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  background: center / contain no-repeat;
+  image-rendering: pixelated;
+}
+.fallbackJar[data-has-qr='true'] { width: min(40%, 185px); min-height: 138px; }
+.qrBox { margin: .75rem 0; padding: .55rem .75rem; border: 1px solid var(--studio-edge); }
+.qrBox summary { cursor: pointer; font-weight: 600; }
+.qrBox canvas { display: block; width: min(100%, 215px) !important; height: auto !important; margin: .7rem auto; image-rendering: pixelated; }
+.qrLinks { justify-content: center; }
+.stickerGrid, .packageGrid { display: grid; gap: .55rem; }
+.stickerGrid { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.stickerGrid button, .packageChoice {
+  border: 1px solid var(--studio-edge);
+  border-radius: .5rem;
+  color: var(--studio-ink);
+  background: var(--studio-paper);
+}
+.stickerGrid button {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-items: center;
+  gap: .35rem;
+  min-height: 5rem;
+  padding: .35rem;
+  font-size: .76rem;
+  line-height: 1.25;
+}
+.stickerGrid button[aria-pressed='true'], .packageChoice:has(:checked) {
+  border-color: var(--brand-burgundy, #722532);
+  outline: 1px solid var(--brand-burgundy, #722532);
+  background-color: var(--brand-sage, #DCE5D5);
+}
+.stickerGrid img { width: 100%; height: clamp(2.65rem, 6vw, 4.65rem); padding: .15rem; object-fit: contain; }
+.packageGrid { grid-template-columns: repeat(2,minmax(0,1fr)); min-width: 0; }
+.packageChoice { overflow: hidden; cursor: pointer; }
+.packageChoice > img { width: 100%; aspect-ratio: 4/3; height: auto; display: block; object-fit: cover; }
+.packageChoice > span { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .25rem .42rem; padding: .5rem; align-items: start; }
+.packageChoice input { margin-top: .2rem; }
+.packageChoice strong { font-size: .85rem; line-height: 1.35; overflow-wrap: anywhere; }
+.packageChoice .packagePrice { grid-column: 2; font-size: .82rem; }
 
 .wax {
   border: 1px solid #897c654d;
@@ -326,4 +392,5 @@
   .progress ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .layerList button { min-width: 36px; }
+  .stickerGrid { grid-template-columns: repeat(3, minmax(0,1fr)); }
 }

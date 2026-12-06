@@ -18,6 +18,7 @@ export function ShopCatalog({ products, initial }: Props) {
   const [max,setMax] = useState(initial?.max??'');
   const [sort,setSort] = useState('default');
   const [onlyMini,setOnlyMini] = useState(false);
+  const shownCollections = collections.filter(item => products.some(product => product.collection === item.slug));
   const words = normalizeSearch(query).split(/\s+/).filter(Boolean);
   const filtered = products.filter(product => {
     const collectionName = collections.find(entry=>entry.slug===product.collection)?.name;
@@ -34,7 +35,7 @@ export function ShopCatalog({ products, initial }: Props) {
   return <>
     <div id="tim-kiem" className={styles.filters+' v2-catalog-filters'}>
       <label><span>Tên sản phẩm hoặc mùi hương</span><span className={styles.searchField}><Search size={17} aria-hidden="true"/><input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Ví dụ: bồ kết"/></span></label>
-      {products.some(product=>!product.original) && <label><span>Bộ sưu tập</span><select value={collection} onChange={event=>setCollection(event.target.value)}><option value="">Tất cả</option>{collections.map(item=><option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label>}
+      {shownCollections.length > 1 && <label><span>Bộ sưu tập</span><select value={collection} onChange={event=>setCollection(event.target.value)}><option value="">Tất cả</option>{shownCollections.map(item=><option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label>}
       <label><span>Loại mùi hương</span><select value={family} onChange={event=>setFamily(event.target.value)}><option value="">Tất cả</option>{catalogFamilies.map(item=><option key={item}>{item}</option>)}</select></label>
       <label><span>Khoảng giá</span><select value={max} onChange={event=>setMax(event.target.value)}><option value="">Mọi mức giá</option><option value={pricing.signature-1}>Dưới 215.000 ₫</option><option value={pricing.signature}>Đến 215.000 ₫</option><option value="300000">Đến 300.000 ₫</option></select></label>
       <label><span>Sắp xếp</span><select value={sort} onChange={event=>setSort(event.target.value)}><option value="default">Theo bộ sưu tập</option><option value="low">Giá tăng dần</option><option value="high">Giá giảm dần</option><option value="name">Theo tên A–Z</option></select></label>

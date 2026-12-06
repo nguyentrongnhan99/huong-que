@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowUpRight } from 'lucide-react';
 import { CatalogBreadcrumb, CollectionCard } from '@/components/collection-card';
-import { ProductCard } from '@/components/product-card';
+import { ShopCatalog } from '@/components/shop-catalog';
 import { collections, getCollection, products } from '@/lib/mien-huong';
 import styles from '@/components/catalog.module.css';
 
@@ -26,13 +26,13 @@ export default async function CollectionPage({ params }: PageProps) {
   return (
     <>
       <div className="container"><CatalogBreadcrumb><Link href="/collections">Bộ sưu tập</Link><span aria-current="page">{collection.name}</span></CatalogBreadcrumb></div>
-      <section className={styles.collectionHero} style={{ backgroundColor: collection.color }}>
+      <section className={styles.collectionHero}>
         <div className={styles.collectionHeroImage}><Image src={collection.image} alt="" fill unoptimized preload sizes="(max-width: 760px) 100vw, 52vw" /></div>
         <div className={styles.collectionHeroCopy}><span className={styles.kicker}>Gửi Hương · Bộ sưu tập</span><h1>{collection.name}</h1><p className={styles.heroConcept}>{collection.concept}</p><p>{collection.description}</p><p className={styles.keywords}>{collection.emotions}</p></div>
       </section>
       <section className="container section" aria-labelledby="collection-candles">
         <header className="section-head"><div><span className="eyebrow-light">{items.length} câu chuyện · 180 g</span><h2 id="collection-candles">Nến trong bộ sưu tập</h2></div></header>
-        <div className={styles.productGrid}>{items.map(product => <ProductCard key={product.slug} product={product} />)}</div>
+        <ShopCatalog products={items} />
       </section>
       <section className="container section" aria-labelledby="other-collections">
         <header className="section-head"><h2 id="other-collections">Ghé những miền ký ức khác</h2><Link className={`text-link ${styles.arrowLink}`} href="/collections">Tất cả bộ sưu tập <ArrowUpRight size={16} aria-hidden="true" /></Link></header>

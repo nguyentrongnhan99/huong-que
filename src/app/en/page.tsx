@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { StoreImage as Image } from '@/components/store-image';
-import { imageUrl } from '@/lib/data';
+import { BrandHero } from '@/components/brand-editorial';
 
 export const metadata: Metadata = {title: 'Vietnamese memories, woven in scent', description:'Discover Miên Hương candles inspired by the everyday scents of Vietnam.'};
 
@@ -18,10 +17,10 @@ const sections = [
 
 export default function EnglishHome() {
   return <div lang="en">
-    <section className="feedback-home-hero">
-      <Image src={imageUrl('photo-1603006905003-be475563bc59',1600)} alt="" fill unoptimized preload sizes="100vw"/>
-      <div className="mh-shell"><h1>Vietnamese memories,<br/><em>woven in scent.</em></h1><p>Discover a familiar fragrance or make a candle that holds a memory of your own.</p><Link className="mh-button mh-button-light" href="#discovery">Explore our candles</Link></div>
-    </section>
+    <BrandHero title="Vietnamese memories, woven in scent.">
+      <p>Discover a familiar fragrance or make a candle that holds a memory of your own.</p>
+      <p className="feedback-english-cta"><Link className="btn" href="#discovery">Explore our candles</Link></p>
+    </BrandHero>
     <div className="container section feedback-english">
       <p>Product details and checkout are available in Vietnamese.</p>
       {sections.map(([id,title,copy,label,href])=><section id={id} key={id}><h2>{title}</h2><p>{copy}</p><Link className="text-link" href={href} hrefLang="vi">{label}</Link></section>)}

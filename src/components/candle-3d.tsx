@@ -9,12 +9,13 @@ type Props = {
   color: string;
   ink: string;
   pattern: string;
+  sticker?: string;
+  patternName?: string;
   name: string;
   topColor?: string;
   lid: boolean;
   qr?: string;
   coreColors?: string[];
-  shapeScale?: number;
   qrSide: 'front' | 'back';
 };
 
@@ -114,7 +115,7 @@ function paintMotif(ctx: CanvasRenderingContext2D, motif: string, ink: string) {
   ctx.restore();
 }
 
-function paintLabel(viewer: Viewer, name: string, pattern: string, ink: string) {
+function paintLabel(viewer: Viewer, name: string, pattern: string, ink: string, sticker?: HTMLImageElement, darkGlaze = false) {
   const { ctx, label } = viewer;
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.strokeStyle = ink;
@@ -124,20 +125,57 @@ function paintLabel(viewer: Viewer, name: string, pattern: string, ink: string) 
   ctx.textAlign = 'center';
   ctx.font = '500 44px "Be Vietnam Pro", sans-serif';
   ctx.fillText('MIÊN HƯƠNG', 512, 116, 844);
-  ctx.font = '500 62px "Lora Variable", serif';
-  ctx.fillText(name || 'Dệt Hương', 512, 200, 850);
-  paintMotif(ctx, pattern, ink);
-  ctx.font = '400 36px "Be Vietnam Pro", sans-serif';
-  ctx.fillText('NẾN CÁ NHÂN HÓA · 180 G', 512, 432, 844);
+  if (sticker) {
+    const scale = Math.min(550 / sticker.naturalWidth, 255 / sticker.naturalHeight);
+    const width = sticker.naturalWidth * scale;
+    const height = sticker.naturalHeight * scale;
+    ctx.save();
+    if (darkGlaze) {
+      ctx.shadowColor = '#F9F4E8C9';
+      ctx.shadowBlur = 6;
+    }
+    ctx.drawImage(sticker, (1024 - width) / 2, 270 - height / 2, width, height);
+    ctx.restore();
+    ctx.font = '500 62px "Lora Variable", serif';
+    ctx.fillText(name || 'Dệt Hương', 512, 458, 850);
+  } else {
+    ctx.font = '500 62px "Lora Variable", serif';
+    ctx.fillText(name || 'Dệt Hương', 512, 200, 850);
+    paintMotif(ctx, pattern, ink);
+    ctx.font = '400 36px "Be Vietnam Pro", sans-serif';
+    ctx.fillText('NẾN CÁ NHÂN HÓA · 180 G', 512, 455, 844);
+  }
   label.needsUpdate = true;
   viewer.render();
 }
 
-export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide, coreColors, shapeScale = 1 }: Props) {
+const overviewMinimum = 4.8;
+const scanDistance = 2.55;
+const qrHeight = (side: Props['qrSide']) => side === 'back' ? .98 : .41;
+
+function resetView(stage: Viewer) {
+  stage.controls.minDistance = overviewMinimum;
+  stage.controls.reset();
+}
+
+function aimAtQr(stage: Viewer, side: Props['qrSide'], closeup = false) {
+  const { camera, controls } = stage;
+  const height = closeup ? qrHeight(side) : 1.09;
+  const radius = closeup ? scanDistance : 6.8;
+  controls.minDistance = closeup ? scanDistance : overviewMinimum;
+  controls.target.set(0, height, 0);
+  camera.position.set(0, height + (closeup ? 0 : .38), (side === 'front' ? 1 : -1) * radius);
+  controls.update();
+  stage.render();
+}
+
+export function Candle3D({ color, ink, pattern, sticker, patternName, name, topColor, lid, qr, qrSide, coreColors }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
   const [fallback, setFallback] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [loadedSticker, setLoadedSticker] = useState<{ src: string; image: HTMLImageElement }>();
+  const darkGlaze = ['#78513e', '#7a2e1e', '#586647'].includes(color.toLowerCase());
 
   useEffect(() => {
     const element = host.current;
@@ -161,7 +199,7 @@ export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide,
     camera.position.set(.28, 2.95, 6.8);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
-    controls.minDistance = 4.8;
+    controls.minDistance = overviewMinimum;
     controls.maxDistance = 9.5;
     controls.maxPolarAngle = Math.PI * .54;
     controls.target.set(0, 1.09, 0);
@@ -218,7 +256,7 @@ export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide,
     labelMesh.position.y = 1.21;
     vessel.add(labelMesh);
 
-    const code = new THREE.Mesh(new THREE.PlaneGeometry(.52, .52), new THREE.MeshBasicMaterial({ toneMapped: false }));
+    const code = new THREE.Mesh(new THREE.PlaneGeometry(.68, .68), new THREE.MeshBasicMaterial({ toneMapped: false }));
     code.visible = false;
     vessel.add(code);
 
@@ -272,13 +310,20 @@ export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide,
   }, []);
 
   useEffect(() => {
+    if (!sticker) return;
+    const image = new Image();
+    image.onload = () => setLoadedSticker({ src: sticker, image });
+    image.src = sticker;
+    return () => { image.onload = null; };
+  }, [sticker]);
+
+  useEffect(() => {
     const stage = viewer.current;
     if (!stage) return;
     stage.body.color.set(color);
     stage.wax.color.set(topColor || '#e9d9bd');
     stage.lid.visible = lid;
     stage.vessel.visible = !coreColors;
-    stage.vessel.scale.y = shapeScale;
     stage.core.visible = !!coreColors;
     const count = coreColors?.length || 1;
     stage.layers.forEach((layer, index) => {
@@ -288,10 +333,10 @@ export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide,
       layer.scale.y = 1.74 / count;
       layer.position.y = .08 + ((count - index - .5) * 1.74 / count);
     });
-    stage.wick.position.y = coreColors ? 1.9 : 1.902 * shapeScale;
+    stage.wick.position.y = coreColors ? 1.9 : 1.902;
     stage.wick.visible = !!coreColors || !lid;
-    paintLabel(stage, name, pattern, ink);
-  }, [color, ink, name, pattern, topColor, lid, revision, coreColors, shapeScale]);
+    paintLabel(stage, name, sticker ? 'plain' : pattern, ink, loadedSticker?.src===sticker ? loadedSticker?.image : undefined, darkGlaze);
+  }, [color, ink, name, pattern, sticker, loadedSticker, topColor, lid, revision, coreColors, darkGlaze]);
 
   useEffect(() => {
     const stage = viewer.current;
@@ -299,7 +344,10 @@ export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide,
     const plate = stage.qr;
     plate.visible = false;
     stage.render();
-    if (!qr) return;
+    if (!qr) {
+      if (stage.controls.minDistance === scanDistance) resetView(stage);
+      return;
+    }
     let active = true;
     const picture = new Image();
     picture.onload = () => {
@@ -312,9 +360,9 @@ export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide,
       plate.material.map = texture;
       plate.material.needsUpdate = true;
       plate.rotation.y = qrSide === 'back' ? Math.PI : 0;
-      plate.position.set(0, qrSide === 'back' ? .98 : .48, qrSide === 'back' ? -.933 : .933);
+      plate.position.set(0, qrHeight(qrSide), qrSide === 'back' ? -.933 : .933);
       plate.visible = true;
-      stage.render();
+      aimAtQr(stage, qrSide, stage.controls.minDistance === scanDistance);
     };
     picture.src = qr;
     return () => {
@@ -341,17 +389,23 @@ export function Candle3D({ color, ink, pattern, name, topColor, lid, qr, qrSide,
       <div className={styles.stage} ref={host} role="img" aria-label={fallback ? 'Hình minh họa nến' : 'Mô hình nến 3D, có thể xoay bằng thao tác kéo'}>
         {fallback && (
           coreColors ? <div className="feedback-core">{coreColors.map((tint,index)=><div key={index} style={{backgroundColor:tint}}/>)}</div> :
-          <div className={styles.fallbackJar} style={{ backgroundColor: color, color: ink, transform: 'scaleY('+shapeScale+')' }}>
+          <div className={styles.fallbackJar} style={{ backgroundColor: color, color: ink }} data-has-qr={!!qr} data-dark-glaze={darkGlaze}>
             <span>MIÊN HƯƠNG</span><strong>{name || 'Dệt Hương'}</strong>
-            {qr ? <div className="feedback-fallback-qr" style={{backgroundImage:'url(' + qr + ')'}}/> : <span>180 G</span>}
+            {sticker ? <div className={styles.fallbackSticker} style={{backgroundImage:`url(${sticker})`}} role="img" aria-label={patternName}/> : <span>{pattern === 'plain' ? '180 G' : patternName}</span>}
+            {qr && <div className={styles.fallbackQr} style={{backgroundImage:`url(${qr})`}}/>}
           </div>
         )}
       </div>
       {!fallback && (
         <div className={styles.viewControls} aria-label="Điều khiển mô hình">
           <button type="button" className="option" onClick={() => rotate(-Math.PI / 4)}>Xoay trái</button>
-          <button type="button" className="option" onClick={() => viewer.current?.controls.reset()}>Về góc đầu</button>
+          <button type="button" className="option" onClick={() => {
+            if (viewer.current) resetView(viewer.current);
+          }}>Về góc đầu</button>
           <button type="button" className="option" onClick={() => rotate(Math.PI / 4)}>Xoay phải</button>
+          {qr && !coreColors && <button type="button" className="option" onClick={() => {
+            if (viewer.current) aimAtQr(viewer.current, qrSide, true);
+          }}>Phóng mã QR trên hũ</button>}
         </div>
       )}
     </>

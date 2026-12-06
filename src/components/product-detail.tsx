@@ -11,9 +11,7 @@ import { useCart } from '@/lib/use-cart';
 import { demoEvent } from '@/lib/demo-events';
 import { intensityLabels, scentProfile } from '@/lib/scent-profile';
 import { formatPrice } from '@/lib/data';
-import { getCollection, allProducts, type SignatureProduct } from '@/lib/mien-huong';
-import { scentEditorial } from '@/lib/scent-editorial';
-import { toStudioScent } from '@/lib/studio';
+import { getCollection, listedProducts, type SignatureProduct } from '@/lib/mien-huong';
 import { getPackaging, packagingOptions } from '@/lib/packaging';
 import { CatalogBreadcrumb } from './collection-card';
 import { ProductCard } from './product-card';
@@ -45,12 +43,12 @@ function ProductPurchase({product,item}:{product:SignatureProduct;item?:CartItem
   const router = useRouter();
   const origin = useSyncExternalStore(subscribe, getClientOrigin, getServerOrigin);
   const collection = getCollection(product.collection);
-  const related = allProducts.filter(item => item.collection === product.collection && item.slug !== product.slug).slice(0, 3);
+  const related = listedProducts.filter(item => item.collection === product.collection && item.slug !== product.slug).slice(0, 3);
+  const availableGalleryTabs = galleryTabs.filter(tab => tab === 'packaging' || product.images.some(image => image.kind === tab));
   const currentImage = product.images.find(image => image.kind === gallery);
   const activePackaging = getPackaging(packaging) ?? packagingOptions[0];
   const unitPrice = product.price + activePackaging.price;
   const profile = scentProfile(product.slug);
-  const editorial = scentEditorial[toStudioScent(product.slug) ?? ''];
 
   useEffect(()=>{demoEvent('view_product');},[product.slug]);
 
@@ -69,7 +67,7 @@ function ProductPurchase({product,item}:{product:SignatureProduct;item?:CartItem
 
   return (
     <div className="container">
-      <CatalogBreadcrumb><Link href="/collections">Cửa hàng</Link>{collection && <Link href={`/collections/${collection.slug}`}>{collection.name}</Link>}<span aria-current="page">{product.name}</span></CatalogBreadcrumb>
+      <CatalogBreadcrumb><Link href="/collections">Gửi Hương</Link>{collection ? <Link href={`/collections/${collection.slug}`}>{collection.name}</Link> : <Link href="/collections?view=original">Mùi nguyên bản</Link>}<span aria-current="page">{product.name}</span></CatalogBreadcrumb>
       <section className={styles.detailTop}>
         <div className={styles.gallery}>
           <figure className={styles.galleryFigure}>
@@ -80,7 +78,7 @@ function ProductPurchase({product,item}:{product:SignatureProduct;item?:CartItem
             )}
             <figcaption>{gallery === 'packaging' ? `Minh họa ${activePackaging.name.toLocaleLowerCase('vi')}` : 'Ảnh minh họa'}</figcaption>
           </figure>
-          <div className={styles.galleryTabs} aria-label="Chọn hình xem trước">{galleryTabs.map(key => <button type="button" key={key} aria-pressed={gallery === key} onClick={() => setGallery(key)}>{galleryLabels[key]}</button>)}</div>
+          <div className={styles.galleryTabs} aria-label="Chọn hình xem trước">{availableGalleryTabs.map(key => <button type="button" key={key} aria-pressed={gallery === key} onClick={() => setGallery(key)}>{galleryLabels[key]}</button>)}</div>
         </div>
         <div className={styles.purchase}>
           {collection && <Link className={styles.kicker} href={`/collections/${collection.slug}`}>{collection.name} · Gửi Hương</Link>}
@@ -113,11 +111,9 @@ function ProductPurchase({product,item}:{product:SignatureProduct;item?:CartItem
       <section className="feedback-product-tabs" aria-label="Thông tin sản phẩm">
         <details open>
           <summary>Hương thơm</summary>
-          <p>{editorial?.description ?? product.description}</p>
-          {editorial && <p>{editorial.story}</p>}
-          {product.slug==='dong-ve' && <p>{scentEditorial['cam-que'].description}</p>}
-          <dl className={styles.notesSection}>{(product.original && editorial ? editorial.notes : product.notes).map((note, i) => <div key={noteLabels[i]}><dt>{noteLabels[i]}</dt><dd>{note}</dd></div>)}</dl>
-          {!product.original && editorial && <dl className={styles.notesSection} aria-label={'Sắc thái ' + product.scent}>{editorial.notes.map((note,i)=><div key={noteLabels[i]}><dt>{noteLabels[i]} · {product.scent}</dt><dd>{note}</dd></div>)}</dl>}
+          <p>{product.story}</p>
+          <p>{product.description}</p>
+          <dl className={styles.notesSection}>{product.notes.map((note, i) => <div key={noteLabels[i]}><dt>{noteLabels[i]}</dt><dd>{note}</dd></div>)}</dl>
         </details>
         <details>
           <summary>Tổng quan</summary>
@@ -132,7 +128,7 @@ function ProductPurchase({product,item}:{product:SignatureProduct;item?:CartItem
         </details>
       </section>
       <section className={styles.storyAndQR} aria-labelledby="product-story">
-        <div><span className={styles.kicker}>Chuyện của hương</span><h2 id="product-story">{product.name}</h2><p>{product.story}</p><blockquote>{product.meaning}</blockquote></div>
+        <div><span className={styles.kicker}>Chuyện của Hương</span><h2 id="product-story">{product.name}</h2><blockquote>{product.meaning}</blockquote></div>
         <div className={styles.qrPanel}><span className={styles.kicker}><QrCode size={17} aria-hidden="true" /> QR câu chuyện Miên Hương</span><QRCodeSVG value={new URL(product.storyUrl, origin).href} size={140} marginSize={4} title={`Mã QR câu chuyện ${product.name}`} /><Link className={`text-link ${styles.arrowLink}`} href={product.storyUrl}>Đọc câu chuyện <ArrowUpRight size={15} aria-hidden="true" /></Link></div>
       </section>
       <ProductReviews slug={product.slug} />

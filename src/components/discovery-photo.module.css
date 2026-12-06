@@ -1,0 +1,12 @@
+.frame { overflow: hidden; }
+
+/* Only the left 700 px of the supplier image is visible. The mock voucher starts to its right. */
+.image {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 172%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: left 64%;
+}

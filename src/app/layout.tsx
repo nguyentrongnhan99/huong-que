@@ -8,6 +8,7 @@ import './globals.css';
 import './mien-huong.css';
 import './mien-huong-v2.css';
 import './feedback.css';
+import './brand.css';
 import { SupportWidget } from '@/components/support-widget';
 import {CartDrawer} from '@/components/cart-drawer';
 import { SiteHeader } from '@/components/site-header';
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const socialUrl = process.env.MIEN_HUONG_SOCIAL_URL?.trim();
   return (
-    <html lang="vi">
+    <html lang="vi" data-scroll-behavior="smooth">
       <body>
         <a className="mh-skip" href="#noi-dung">Chuyển đến nội dung</a>
         <SiteHeader />

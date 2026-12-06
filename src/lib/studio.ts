@@ -1,7 +1,7 @@
 import { getPackaging } from './packaging';
 import { pricing } from './pricing';
 import { normalizeScentText } from './scent-profile';
-import { allProducts } from './mien-huong';
+import { allProducts, legacyProductSlugs } from './mien-huong';
 
 export const studioScents = [
   { id: 'bo-ket', name: 'Bồ kết nướng', color: '#c8a07d', description: 'Ấm và thoảng khói, gợi nồi nước gội đầu của bà.', keywords: ['bồ kết', 'mái tóc', 'gội đầu', 'nhà bà'] },
@@ -40,7 +40,25 @@ export const studioShapes = [
   { id: 'low', name: 'Trụ thấp', scale: 0.78 },
 ] as const;
 
+type StudioPattern = { id: string; name: string; image?: string };
+
 export const studioPatterns = [
+  ['sen-thom', 'Sen thơm', 'lotus'],
+  ['canh-en', 'Cánh én', 'swallow'],
+  ['mua-vang', 'Mùa vàng (bông lúa)', 'rice'],
+  ['may-troi', 'Mây trôi', 'cloud'],
+  ['nep-nha', 'Nếp nhà', 'home'],
+  ['nhanh-hoa', 'Nhành hoa', 'blossom'],
+  ['ca-chep', 'Cá chép', 'carp'],
+  ['son-thuy', 'Sơn thủy', 'landscape'],
+  ['hoa-buoi', 'Hoa bưởi', 'pomelo'],
+  ['binh-an', 'Bình An', 'peace'],
+  ['sung-tuc', 'Sung Túc', 'prosperity'],
+  ['hanh-phuc', 'Hạnh Phúc', 'happiness'],
+].map(([id, name, asset]) => ({ id, name, image: `/mien-huong/studio/${asset}.png` }));
+
+// Older cart lines and drafts may still refer to earlier motifs.
+const legacyPatterns: StudioPattern[] = [
   { id: 'plain', name: 'Men trơn' },
   { id: 'lotus', name: 'Hoa sen' },
   { id: 'pomelo', name: 'Hoa bưởi' },
@@ -53,6 +71,20 @@ export const studioPatterns = [
   { id: 'swallow', name: 'Chim én' },
   { id: 'milkflower', name: 'Hoa sữa' },
 ] as const;
+
+export function getStudioPattern(id: string): StudioPattern | undefined {
+  return studioPatterns.find(item=>item.id===id) ?? legacyPatterns.find(item=>item.id===id);
+}
+
+export const studioPackagingOptions = [
+  { ...getPackaging('standard')!, image: '/mien-huong/studio/standard-packaging.webp' },
+  { ...getPackaging('gift')!, image: '/mien-huong/studio/gift-packaging.webp' },
+] as const;
+
+export function studioPackagingForEdit(id: string) {
+  if (id === 'standard' || !getPackaging(id)) return studioPackagingOptions[0].id;
+  return studioPackagingOptions[1].id;
+}
 
 export const studioBasePrice = pricing.studio;
 export const studioLayers = ['Tầng trên', 'Tầng giữa', 'Tầng dưới'] as const;
@@ -76,10 +108,14 @@ const skuToScent: Record<string,string> = {
   'phut-giao-thoi':'tram-que', 'som-mung-mot':'tra-sen',
 };
 export function toStudioScent(value: string) {
-  return getStudioScent(value)?.id ?? (Object.hasOwn(skuToScent, value) ? skuToScent[value] : undefined);
+  const slug = Object.hasOwn(legacyProductSlugs, value) ? legacyProductSlugs[value] : value;
+  return getStudioScent(slug)?.id ?? (Object.hasOwn(skuToScent, slug) ? skuToScent[slug] : undefined);
 }
 export function toSampleSlug(id: string) {
-  return allProducts.find(product => product.slug === id && product.mini && product.available)?.slug ?? allProducts.find(product => product.mini && product.available && toStudioScent(product.slug) === id)?.slug;
+  const slug = Object.hasOwn(legacyProductSlugs, id) ? legacyProductSlugs[id] : id;
+  const scent = toStudioScent(slug);
+  return allProducts.find(product => product.slug === slug && product.mini && product.available)?.slug
+    ?? (scent ? allProducts.find(product => product.mini && product.available && toStudioScent(product.slug) === scent)?.slug : undefined);
 }
 
 export const recipes = [
@@ -133,14 +169,8 @@ export function studioSuggestions(input: { story?: string; family?: string; mood
     }).slice(0,3).map(({recipe})=>recipe);
 }
 
-const motifGlazes: Record<string, readonly string[]> = {
-  lotus:['ivory','celadon','cobalt'], pomelo:['ivory','straw'], bicycle:['ivory','cobalt'],
-  chrysanthemum:['straw','betel'], tea:['ivory','eel','celadon'], rice:['straw','moss'],
-  strawstack:['straw','eel'], kite:['ivory','betel'], swallow:['ivory','cobalt'], milkflower:['ivory','moss'],
-};
-
 export function isStudioMotif(glaze: string, pattern: string) {
-  return studioGlazes.some(item => item.id === glaze) && (pattern === 'plain' || !!motifGlazes[pattern]?.includes(glaze));
+  return studioGlazes.some(item => item.id === glaze) && !!getStudioPattern(pattern);
 }
 
 export function getStudioPrice(_patternId: string, packagingId: string) {

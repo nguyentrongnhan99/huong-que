@@ -10,12 +10,10 @@ import { MienWordmark } from './mien-wordmark';
 const routes = [
   ['Trang chủ', '/', 'Home', '/en'],
   ['Về Miên Hương', '/about', 'About', '/en#about'],
-  ['Mùi đơn', '/collections?view=original', 'Single scents', '/en#original'],
   ['Chạm Hương', '/cham-huong', 'Discovery set', '/en#discovery'],
   ['Gửi Hương', '/collections', 'Shop', '/en#collections'],
   ['Dệt Hương', '/studio', 'Design a candle', '/en#studio'],
   ['Chuyện của Hương', '/stories', 'Stories', '/en#stories'],
-  ['Nghệ nhân', '/artisans', 'Artisans', '/en#artisans'],
   ['Hỗ trợ', '/support', 'Support', '/en#support'],
 ] as const;
 
@@ -40,7 +38,6 @@ export function SiteHeader() {
 
   return (
     <div className="mh-header-wrap feedback-header">
-      <p className="mh-announcement">{english ? 'Vietnamese memories, woven in scent' : 'Gói hồn Việt, dệt miền ký ức'}</p>
       <header className="mh-header" onKeyDown={event=>{if(event.key==='Escape') close()}}>
         <div className="mh-header-inner">
           <button type="button" className="mh-icon-action mh-menu-button" aria-expanded={open} aria-controls="mh-mobile-nav"
@@ -51,7 +48,7 @@ export function SiteHeader() {
           <nav className="mh-main-nav" aria-label={english?'Main navigation':'Điều hướng chính'}>{navLinks}</nav>
           <div className="mh-tools">
             <Link className="feedback-language" href={english?'/':'/en'} lang={english?'vi':'en'} aria-label={english?'Tiếng Việt':'English'} title={english?'Tiếng Việt':'English'}>{english?'VIE':'ENG'}</Link>
-            <Link className="mh-icon-action" href="/collections#tim-kiem" aria-label={english?'Search':'Tìm kiếm sản phẩm'} onClick={close}><Search size={19}/></Link>
+            <Link className="mh-icon-action" href="/collections?view=search#tim-kiem" aria-label={english?'Search':'Tìm kiếm sản phẩm'} onClick={close}><Search size={19}/></Link>
             <Link className="mh-icon-action mh-account-action" href="/account" aria-label={english?'Sign in or open account':'Tài khoản'} onClick={close}><UserRound size={19}/><span>{english?'Sign in':'Đăng nhập'}</span></Link>
             <Link className="mh-icon-action mh-bag" href="/cart" aria-label={english?'Cart':count?`Giỏ hàng, ${count} sản phẩm`:'Giỏ hàng'} onClick={close}>
               <ShoppingBag size={19}/>{!!count && <span aria-hidden="true">{count>99?'99+':count}</span>}

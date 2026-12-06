@@ -3,7 +3,7 @@ import { imageUrl } from '@/lib/data';
 import { discoveryPrice } from '@/lib/discovery';
 import { getProduct } from '@/lib/mien-huong';
 import { getPackaging } from '@/lib/packaging';
-import { getStudioPrice, getStudioScent, getWaxColor, isStudioMotif, isStudioRecipe, studioGlazes, studioPatterns, studioShapes } from '@/lib/studio';
+import { getStudioPattern, getStudioPrice, getStudioScent, getWaxColor, isStudioMotif, isStudioRecipe, studioGlazes, studioShapes } from '@/lib/studio';
 import { pricing } from '@/lib/pricing';
 
 function invalid(): never {
@@ -49,7 +49,7 @@ export function canonicalItem(input: unknown): CartItem {
 
   if (choice.kind === 'studio') {
     const glaze = studioGlazes.find(option => option.id === choice.glaze);
-    const pattern = studioPatterns.find(option => option.id === choice.pattern);
+    const pattern = getStudioPattern(choice.pattern);
     const packaging = getPackaging(choice.packaging);
     const shape = studioShapes.find(option => option.id === (choice.shape ?? 'classic'));
     if (!shape || !glaze || !pattern || !packaging || !isStudioMotif(glaze.id,pattern.id)) return invalid();
