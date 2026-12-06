@@ -3,9 +3,11 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react';
+import { Menu, Search, ShoppingBag, X } from 'lucide-react';
+import { useClientSession } from '@/lib/client-session';
 import { useCart } from '@/lib/use-cart';
 import { MienWordmark } from './mien-wordmark';
+import { HeaderAccount } from './header-account';
 
 const routes = [
   ['Trang chủ', '/', 'Home', '/en'],
@@ -20,6 +22,7 @@ const routes = [
 export function SiteHeader() {
   const pathname = usePathname();
   const cart = useCart();
+  const user = useClientSession();
   const count = cart?.reduce((sum,item)=>sum+item.quantity,0) ?? 0;
   const [openedOn, setOpenedOn] = useState('');
   const open = openedOn===pathname;
@@ -49,7 +52,7 @@ export function SiteHeader() {
           <div className="mh-tools">
             <Link className="feedback-language" href={english?'/':'/en'} lang={english?'vi':'en'} aria-label={english?'Tiếng Việt':'English'} title={english?'Tiếng Việt':'English'}>{english?'VIE':'ENG'}</Link>
             <Link className="mh-icon-action" href="/collections?view=search#tim-kiem" aria-label={english?'Search':'Tìm kiếm sản phẩm'} onClick={close}><Search size={19}/></Link>
-            <Link className="mh-icon-action mh-account-action" href="/account" aria-label={english?'Sign in or open account':'Tài khoản'} onClick={close}><UserRound size={19}/><span>{english?'Sign in':'Đăng nhập'}</span></Link>
+            <HeaderAccount key={pathname} user={user} english={english} onOpen={close} />
             <Link className="mh-icon-action mh-bag" href="/cart" aria-label={english?'Cart':count?`Giỏ hàng, ${count} sản phẩm`:'Giỏ hàng'} onClick={close}>
               <ShoppingBag size={19}/>{!!count && <span aria-hidden="true">{count>99?'99+':count}</span>}
             </Link>
@@ -58,7 +61,9 @@ export function SiteHeader() {
         </div>
         <nav id="mh-mobile-nav" className="mh-mobile-nav" aria-label={english?'Mobile navigation':'Điều hướng trên điện thoại'} hidden={!open}>
           {navLinks}
-          <Link href="/account" onClick={close}>{english?'Sign in':'Đăng nhập'}</Link>
+          {user !== undefined && <Link href={user ? '/account' : '/auth/login'} onClick={close}>
+            {user ? (english ? 'My account' : 'Tài khoản của tôi') : (english ? 'Sign in' : 'Đăng nhập')}
+          </Link>}
           <Link href={english?'/en#studio':'/studio#bat-dau'} onClick={close}>{english?'Design now':'Thiết kế ngay'}</Link>
         </nav>
       </header>

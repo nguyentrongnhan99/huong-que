@@ -1,0 +1,120 @@
+.avatar, .avatarPlaceholder {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  flex: none;
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  background: var(--brand-burgundy);
+  color: var(--brand-porcelain);
+  font-size: .9rem;
+  font-weight: 600;
+}
+.avatarPlaceholder { display: inline-block; }
+.headerAccount { position: relative; }
+.avatarButton { margin-inline: .08rem; }
+.avatarButton[aria-expanded='true'] .avatar { outline: 2px solid var(--brand-burgundy); outline-offset: 3px; }
+.accountMenu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + .6rem);
+  right: 0;
+  width: min(17.5rem, calc(100vw - 2rem));
+  padding: .5rem;
+  background: var(--brand-porcelain);
+  border: 1px solid var(--brand-line);
+  border-radius: .85rem;
+  box-shadow: 0 .65rem 2rem #32271921;
+  color: var(--brand-wood);
+}
+.accountMenu[hidden] { display: none; }
+.menuIdentity { display: grid; gap: .1rem; padding: .65rem .75rem .75rem; border-bottom: 1px solid var(--brand-line); overflow-wrap: anywhere; }
+.menuIdentity strong { font-size: .92rem; }
+.menuIdentity span { font-size: .74rem; }
+.accountMenu nav { padding-top: .35rem; }
+.accountMenu a, .menuLogout {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  width: 100%;
+  min-height: 42px;
+  padding: .45rem .75rem;
+  border-radius: .45rem;
+  text-align: left;
+  font-size: .82rem;
+}
+.accountMenu :is(a,button):hover { background: var(--brand-ivory); }
+.accountMenu .menuLogout { color: var(--brand-burgundy); }
+.accountMenu [role='alert'] { padding-inline: .75rem; color: var(--brand-burgundy); font-size: .75rem; }
+
+.authLayout {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1fr);
+  align-items: stretch;
+  width: min(100% - 2.5rem, 960px);
+  margin: clamp(2rem, 5vw, 5rem) auto;
+  border: 1px solid var(--brand-line);
+  border-radius: clamp(.8rem, 2vw, 1.5rem);
+  overflow: hidden;
+  background: var(--brand-porcelain);
+}
+.authPhoto { position: relative; min-width: 0; background: var(--brand-ivory); }
+.authPhoto img { object-fit: cover; object-position: center; }
+.authPanel { min-width: 0; padding: clamp(1.3rem, 4vw, 3.6rem); color: var(--brand-wood); }
+.authPanel h1, .accountProfile h1 { color: var(--brand-moss); font: 500 clamp(1.8rem, 4vw, 2.85rem) / 1.2 var(--serif); letter-spacing: -.02em; }
+.authPanel h1 { margin-block: 1.2rem .35rem; }
+.authNav { display: flex; width: fit-content; max-width: 100%; border-bottom: 1px solid var(--brand-line); gap: 1rem; }
+.authNav a { padding-block: .35rem; font-size: .88rem; }
+.authNav [aria-current] { color: var(--brand-burgundy); border-bottom: 2px solid currentColor; font-weight: 600; }
+.authForm { margin-top: 1.25rem; }
+.authForm fieldset { display: grid; gap: .85rem; min-width: 0; border: 0; }
+.authForm label { display: grid; gap: .3rem; font-size: .87rem; font-weight: 600; }
+.authForm input { min-height: 46px; width: 100%; padding: .5rem .75rem; border: 1px solid var(--brand-line); border-radius: .55rem; background: var(--brand-porcelain); font: inherit; font-weight: 400; color: var(--brand-charcoal); }
+.authForm input:focus { border-color: var(--brand-moss); outline: 2px solid var(--brand-sage); }
+.authForm input[aria-invalid='true'] { border-color: var(--brand-burgundy); }
+.authForm fieldset > button { justify-content: center; width: 100%; margin-top: .2rem; }
+.passwordField { display: grid; gap: .3rem; }
+.passwordControl { position: relative; }
+.passwordControl input { padding-inline-end: 3rem; }
+.passwordControl button { position: absolute; display: grid; place-items: center; inset: 0 0 0 auto; width: 44px; border-radius: .5rem; color: var(--brand-moss); }
+.authForm small { margin-top: -.55rem; font-size: .76rem; }
+.authSuccess, .authError { border-radius: .45rem; padding: .55rem .75rem; font-size: .83rem; }
+.authSuccess { margin-top: .85rem; background: var(--brand-sage); color: var(--brand-moss); }
+.authError { background: color-mix(in srgb, var(--brand-porcelain), var(--brand-burgundy) 8%); color: var(--brand-burgundy); }
+
+.accountPage { width: min(100% - 2.5rem, 960px); margin: clamp(2rem, 5vw, 5rem) auto; color: var(--brand-wood); }
+.accountProfile, .history { padding: clamp(1.2rem, 3vw, 2rem); border: 1px solid var(--brand-line); border-radius: .95rem; background: var(--brand-porcelain); }
+.accountProfile { display: flex; flex-wrap: wrap; gap: .85rem 1.15rem; align-items: center; overflow-wrap: anywhere; }
+.accountProfile h1 { margin-bottom: .28rem; }
+.accountProfile .avatar { width: 3.65rem; height: 3.65rem; font-size: 1.45rem; }
+.accountProfile > div:last-child { margin-inline-start: auto; }
+.profileLogout { display: inline-flex; min-height: 42px; align-items: center; gap: .45rem; }
+.guestActions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; }
+.shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: .7rem; margin-block: 1rem; }
+.shortcuts a { display: flex; align-items: center; padding: .85rem; min-height: 49px; gap: .55rem; border: 1px solid var(--brand-line); background: var(--brand-porcelain); border-radius: .65rem; color: var(--brand-moss); font-size: .85rem; }
+.shortcuts a:hover { background: var(--brand-sage); }
+.shortcuts a svg { flex: none; }
+.shortcuts a svg:last-child { margin-inline-start: auto; }
+.history h2 { font: 500 clamp(1.25rem, 3vw, 1.65rem) / 1.3 var(--serif); color: var(--brand-moss); }
+.historyEmpty { margin-top: .65rem; }
+.historyList { margin-top: .55rem; }
+.historyList li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .45rem 1rem; align-items: center; padding-block: .65rem; border-bottom: 1px solid var(--brand-line); font-size: .84rem; overflow-wrap: anywhere; }
+.historyList li:last-child { border: 0; }
+.historyList li p { margin-top: .2rem; font-size: .74rem; }
+.historyList li > span { border-radius: .4rem; padding: .15rem .4rem; background: var(--brand-ivory); color: var(--brand-moss); }
+.historyList li > strong { white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .authLayout { grid-template-columns: minmax(0, 1fr); }
+  .authPhoto { min-height: clamp(110px, 30vw, 195px); }
+  .authPhoto img { object-position: center 52%; }
+}
+@media (max-width: 560px) {
+  .accountMenu { position: fixed; top: auto; right: .75rem; margin-top: .5rem; }
+  .accountProfile > div:last-child { margin-inline-start: 0; }
+  .historyList li { grid-template-columns: minmax(0, 1fr) auto; }
+  .historyList li > div { grid-column: 1 / -1; }
+  .historyList li > span { justify-self: start; }
+}
