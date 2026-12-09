@@ -1,4 +1,4 @@
-import { askSupportModel, recentChatMessages } from '@/lib/support-chat';
+import { askSupportModel, recentChatMessages, SupportModelError } from '@/lib/support-chat';
 import { retrieveSupport } from '@/lib/support-retrieval';
 
 export const maxDuration = 30;
@@ -14,7 +14,10 @@ export async function POST(request: Request) {
     const reply = await askSupportModel(question, locale, recentChatMessages(input.history));
     return Response.json({ reply, mode: 'model' });
   } catch (error) {
-    console.warn('Support model unavailable:', error instanceof Error ? error.message : 'Unknown error');
-    return Response.json({ reply: retrieveSupport(question, locale), mode: 'knowledge' });
+    const status = error instanceof SupportModelError ? error.status : 'unavailable';
+    console.warn('Support model unavailable:', status);
+    return Response.json({ reply: retrieveSupport(question, locale), mode: 'knowledge' }, {
+      headers: { 'Server-Timing': `support-model;desc="${status}"` },
+    });
   }
 }
