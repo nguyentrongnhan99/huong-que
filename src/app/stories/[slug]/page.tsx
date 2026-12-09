@@ -1,6 +1,5 @@
-import { serverText } from '@/lib/server-locale';
-import { englishEditorial } from '@/lib/english-content';
-import { getLocale } from '@/lib/server-locale';
+import { getEnglishCollectionStory } from '@/lib/english-content';
+import { getLocale, serverText } from '@/lib/server-locale';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { LocaleLink as Link } from '@/components/locale-provider';
@@ -20,8 +19,8 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const en = (await getLocale()) === "en" ? englishEditorial.stories.products[slug as keyof typeof englishEditorial.stories.products] : null;
   const editorial = getEditorialStory(slug)?.story;
+  const en = editorial && (await getLocale()) === 'en' ? getEnglishCollectionStory(editorial.slug) : undefined;
   const product = getProduct(slug);
   const title = en?.title ?? editorial?.title ?? product?.name;
   return {
@@ -33,12 +32,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function ScentStoryPage({ params }: PageProps) {
   const t = await serverText();
   const { slug } = await params;
-  const en = (await getLocale()) === "en" ? englishEditorial.stories.products[slug as keyof typeof englishEditorial.stories.products] : null;
   const product = getProduct(slug);
   if (!product) notFound();
 
   const editorial = getEditorialStory(slug);
-  const title = editorial?.story.title ?? product.name;
+  const en = editorial && (await getLocale()) === 'en' ? getEnglishCollectionStory(editorial.story.slug) : undefined;
+  const title = en?.title ?? editorial?.story.title ?? product.name;
   const tagline = en?.tagline ?? editorial?.story.tagline ?? product.meaning;
   const collection = editorial?.collection.title ?? getCollection(product.collection)?.name ?? 'Hương nguyên bản';
   const storyImage = editorial?.story.image;
@@ -61,7 +60,7 @@ export default async function ScentStoryPage({ params }: PageProps) {
 
         <figure className={styles.articleImage}>
           {storyImage ? (
-            <Image src={storyImage} alt={`Hũ nến ${title} trong không gian gợi lại câu chuyện`} fill preload sizes="(max-width: 1000px) 92vw, 928px" />
+            <Image src={storyImage} alt={en ? `The ${title} candle in a setting inspired by the story` : `Hũ nến ${title} trong không gian gợi lại câu chuyện`} fill preload sizes="(max-width: 1000px) 92vw, 928px" />
           ) : (
             <StoreImage src={product.images.find(image => image.kind === 'lifestyle')?.src ?? product.image} alt={t("Ảnh minh họa bối cảnh câu chuyện")} fill unoptimized preload sizes="(max-width: 1000px) 92vw, 928px" />
           )}

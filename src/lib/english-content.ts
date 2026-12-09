@@ -531,4 +531,17 @@ export const englishEditorial = {
   }
 };
 
+type EnglishStory = { title: string; tagline: string; paragraphs: string[] };
+
+const englishStoryArticles: Partial<Record<string, EnglishStory>> = englishEditorial.stories.products;
+
+// Collections without a separate article use the PDF's “The Story Behind the Scent” copy.
+export function getEnglishCollectionStory(slug: string): EnglishStory | undefined {
+  const article = englishStoryArticles[slug];
+  if (article) return article;
+
+  const product = englishProducts[slug];
+  if (product) return { title: product.name, tagline: product.description, paragraphs: [product.story] };
+}
+
 export const englishProductNames = Object.fromEntries(Object.entries(englishProducts).map(([slug, product]) => [slug, product.name]));

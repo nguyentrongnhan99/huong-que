@@ -1,6 +1,5 @@
-import { serverText } from '@/lib/server-locale';
-import { englishEditorial } from '@/lib/english-content';
-import { getLocale } from '@/lib/server-locale';
+import { englishEditorial, getEnglishCollectionStory } from '@/lib/english-content';
+import { getLocale, serverText } from '@/lib/server-locale';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { LocaleLink as Link } from '@/components/locale-provider';
@@ -53,24 +52,28 @@ export default async function StoriesPage() {
             <Image src={collection.image} alt={`Hộp nến bộ sưu tập ${collection.title}`} fill sizes="(max-width: 1100px) 92vw, 1060px" />
           </div>
           <ul className={styles.storyGrid}>
-            {collection.stories.map(story => (
-              <li className={styles.storyCard} key={story.slug}>
-                <div className={styles.storyImage}>
-                  <Image src={story.image} alt="" fill sizes="(max-width: 599px) 92vw, (max-width: 1099px) 45vw, 24vw" />
-                </div>
-                <div className={styles.storyCardCopy}>
-                  <h3>{en?.products[story.slug as keyof typeof en.products]?.title ?? story.title}</h3>
-                  <p className={styles.tagline}>{en?.products[story.slug as keyof typeof en.products]?.tagline ?? story.tagline}</p>
-                  <Link
-                    className={`text-link ${styles.link}`}
-                    href={`/stories/${story.slug}`}
-                    aria-label={`Xem chi tiết câu chuyện ${story.title}`}
-                  >
-                    {en?.cta ?? t("Xem chi tiết")} <ArrowUpRight size={15} aria-hidden="true" />
-                  </Link>
-                </div>
-              </li>
-            ))}
+            {collection.stories.map(story => {
+              const englishStory = en ? getEnglishCollectionStory(story.slug) : undefined;
+              const title = englishStory?.title ?? story.title;
+              return (
+                <li className={styles.storyCard} key={story.slug}>
+                  <div className={styles.storyImage}>
+                    <Image src={story.image} alt="" fill sizes="(max-width: 599px) 92vw, (max-width: 1099px) 45vw, 24vw" />
+                  </div>
+                  <div className={styles.storyCardCopy}>
+                    <h3>{title}</h3>
+                    <p className={styles.tagline}>{englishStory?.tagline ?? story.tagline}</p>
+                    <Link
+                      className={`text-link ${styles.link}`}
+                      href={`/stories/${story.slug}`}
+                      aria-label={en ? `Read the story: ${title}` : `Xem chi tiết câu chuyện ${title}`}
+                    >
+                      {en?.cta ?? t("Xem chi tiết")} <ArrowUpRight size={15} aria-hidden="true" />
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}
