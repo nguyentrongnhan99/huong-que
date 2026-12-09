@@ -1,7 +1,11 @@
+import { serverText } from '@/lib/server-locale';
 import type { Metadata } from 'next';
 import { OrderReceipt } from '@/components/order-receipt';
 
-export const metadata: Metadata = { title: 'Xác nhận đơn hàng', robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await serverText();
+  return { title: t('Xác nhận đơn hàng'), robots: { index: false } };
+}
 
 export default async function OrderConfirmation({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
   const { code } = await searchParams;

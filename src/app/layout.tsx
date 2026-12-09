@@ -13,27 +13,36 @@ import { SupportWidget } from '@/components/support-widget';
 import {CartDrawer} from '@/components/cart-drawer';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
+import { LocaleProvider } from '@/components/locale-provider';
+import { getLocale } from '@/lib/server-locale';
 
 const description = 'Khám phá những mùi hương thân thuộc, chọn nến từ các bộ sưu tập hoặc dệt nên một cây nến mang ký ức của riêng bạn.';
 
-export const metadata: Metadata = {
-  title: { default: 'Miên Hương | Gói hồn Việt, dệt miền ký ức', template: '%s | Miên Hương' },
-  description,
+export async function generateMetadata(): Promise<Metadata> {
+  const en = (await getLocale()) === 'en';
+  const summary = en ? 'Discover a familiar fragrance or make a candle that holds a memory of your own.' : description;
+  return {
+  title: { default: en ? 'Miên Hương | Vietnamese memories, woven in scent' : 'Miên Hương | Gói hồn Việt, dệt miền ký ức', template: '%s | Miên Hương' },
+  description: summary,
   applicationName: 'Miên Hương',
-  openGraph: { type: 'website', locale: 'vi_VN', siteName: 'Miên Hương', title: 'Miên Hương', description },
-};
+  openGraph: { type: 'website', locale: en ? 'en' : 'vi_VN', siteName: 'Miên Hương', title: 'Miên Hương', description: summary },
+  };
+}
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const locale = await getLocale();
   const socialUrl = process.env.MIEN_HUONG_SOCIAL_URL?.trim();
   return (
-    <html lang="vi" data-scroll-behavior="smooth">
+    <html lang={locale} data-scroll-behavior="smooth">
       <body>
-        <a className="mh-skip" href="#noi-dung">Chuyển đến nội dung</a>
+        <LocaleProvider locale={locale}>
+        <a className="mh-skip" href="#noi-dung">{locale === 'en' ? 'Skip to content' : 'Chuyển đến nội dung'}</a>
         <SiteHeader />
         <CartDrawer />
         <main id="noi-dung">{children}</main>
         <SupportWidget />
         <SiteFooter socialUrl={socialUrl?.startsWith('https://') ? socialUrl : undefined} />
+        </LocaleProvider>
       </body>
     </html>
   );

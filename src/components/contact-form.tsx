@@ -1,8 +1,10 @@
 'use client';
 
+import { useText } from '@/components/locale-provider';
 import { useRef, useState, type FormEvent } from 'react';
 
 export function ContactForm() {
+  const t = useText();
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<{ sent: boolean; text: string }>();
   const pending = useRef(false);
@@ -40,12 +42,12 @@ export function ContactForm() {
   }
 
   return <form id="gui-thac-mac" className="form-stack commerce-panel mh-contact-form" onSubmit={submit} aria-labelledby="contact-form-title">
-    <h2 id="contact-form-title">Gửi câu hỏi</h2>
+    <h2 id="contact-form-title">{t("Gửi câu hỏi")}</h2>
     <fieldset disabled={sending}>
-      <label>Tên<input name="name" autoComplete="name" minLength={2} maxLength={100} required /></label>
+      <label>{t("Tên")}<input name="name" autoComplete="name" minLength={2} maxLength={100} required /></label>
       <label>Email<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
-      <label>Câu hỏi<textarea name="question" maxLength={800} required rows={5} /></label>
-      <button className="btn" type="submit">{sending ? 'Đang gửi…' : 'Gửi'}</button>
+      <label>{t("Câu hỏi")}<textarea name="question" maxLength={800} required rows={5} /></label>
+      <button className="btn" type="submit">{sending ? t("Đang gửi…") : t("Gửi")}</button>
     </fieldset>
     {feedback && <p className="notice" role={feedback.sent ? 'status' : 'alert'}>{feedback.text}</p>}
   </form>;

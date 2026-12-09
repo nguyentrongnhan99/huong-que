@@ -1,28 +1,36 @@
+import { serverText } from '@/lib/server-locale';
+import { englishEditorial } from '@/lib/english-content';
+import { getLocale } from '@/lib/server-locale';
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import Link from 'next/link';
+import { LocaleLink as Link } from '@/components/locale-provider';
 import { ArrowUpRight } from 'lucide-react';
 import { storyIntroduction } from '@/lib/scent-editorial';
 import { storyCollections } from '@/lib/story-editorial';
 import styles from './stories.module.css';
 
-export const metadata: Metadata = {
-  title: 'Chuyện của Hương',
-  description: 'Vạn điều để kể, từ một thoáng hương. Mười sáu câu chuyện từ bốn miền ký ức của Miên Hương.',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await serverText();
+  return {
+  title: t('Chuyện của Hương'),
+  description: t('Vạn điều để kể, từ một thoáng hương. Mười sáu câu chuyện từ bốn miền ký ức của Miên Hương.'),
 };
+}
 
-export default function StoriesPage() {
+export default async function StoriesPage() {
+  const t = await serverText();
+  const en = (await getLocale()) === "en" ? englishEditorial.stories : null;
   return (
     <div className={styles.stories}>
       <header className={styles.hero}>
-        <h1><Image src="/mien-huong/brand/stories-wordmark.webp" alt="Chuyện của Hương" width={760} height={166} preload /></h1>
-        <p className={styles.heroTagline}>{storyIntroduction.title}</p>
+        <h1><Image src="/mien-huong/brand/stories-wordmark.webp" alt={en?.title ?? t("Chuyện của Hương")} width={760} height={166} preload /></h1>
+        <p className={styles.heroTagline}>{en?.lead ?? storyIntroduction.title}</p>
         <div className={styles.introduction}>
-          {storyIntroduction.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+          {(en?.intro ?? storyIntroduction.paragraphs).map(paragraph => <p key={paragraph}>{paragraph}</p>)}
         </div>
       </header>
 
-      <nav className={styles.navigation} aria-label="Bộ sưu tập câu chuyện">
+      <nav className={styles.navigation} aria-label={t("Bộ sưu tập câu chuyện")}>
         <ul>
           {storyCollections.map(collection => (
             <li key={collection.slug}><a className="text-link" href={`#${collection.slug}`}>{collection.title}</a></li>
@@ -34,12 +42,11 @@ export default function StoriesPage() {
         <section className={styles.collection} id={collection.slug} key={collection.slug} aria-labelledby={`${collection.slug}-title`}>
           <header className={styles.collectionHeader}>
             <h2 id={`${collection.slug}-title`}>{collection.title}</h2>
-            <p className={styles.tagline}>{collection.tagline}</p>
+            <p className={styles.tagline}>{en && collection.slug === "nep-nha-xua" ? en.home.tagline : collection.tagline}</p>
             <div className={styles.collectionCopy}>
-              {collection.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+              {(en && collection.slug === "nep-nha-xua" ? en.home.paragraphs : collection.paragraphs).map(paragraph => <p key={paragraph}>{paragraph}</p>)}
             </div>
-            <Link className={`text-link ${styles.link}`} href={`/collections/${collection.slug}`}>
-              Xem bộ sưu tập <ArrowUpRight size={15} aria-hidden="true" />
+            <Link className={`text-link ${styles.link}`} href={`/collections/${collection.slug}`}>{t("Xem bộ sưu tập") + " "}<ArrowUpRight size={15} aria-hidden="true" />
             </Link>
           </header>
           <div className={styles.collectionImage}>
@@ -52,14 +59,14 @@ export default function StoriesPage() {
                   <Image src={story.image} alt="" fill sizes="(max-width: 599px) 92vw, (max-width: 1099px) 45vw, 24vw" />
                 </div>
                 <div className={styles.storyCardCopy}>
-                  <h3>{story.title}</h3>
-                  <p className={styles.tagline}>{story.tagline}</p>
+                  <h3>{en?.products[story.slug as keyof typeof en.products]?.title ?? story.title}</h3>
+                  <p className={styles.tagline}>{en?.products[story.slug as keyof typeof en.products]?.tagline ?? story.tagline}</p>
                   <Link
                     className={`text-link ${styles.link}`}
                     href={`/stories/${story.slug}`}
                     aria-label={`Xem chi tiết câu chuyện ${story.title}`}
                   >
-                    Xem chi tiết <ArrowUpRight size={15} aria-hidden="true" />
+                    {en?.cta ?? t("Xem chi tiết")} <ArrowUpRight size={15} aria-hidden="true" />
                   </Link>
                 </div>
               </li>

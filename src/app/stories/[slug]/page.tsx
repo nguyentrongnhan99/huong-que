@@ -1,6 +1,9 @@
+import { serverText } from '@/lib/server-locale';
+import { englishEditorial } from '@/lib/english-content';
+import { getLocale } from '@/lib/server-locale';
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import Link from 'next/link';
+import { LocaleLink as Link } from '@/components/locale-provider';
 import { notFound } from 'next/navigation';
 import { ArrowUpRight } from 'lucide-react';
 import { CatalogBreadcrumb } from '@/components/collection-card';
@@ -17,36 +20,39 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
+  const en = (await getLocale()) === "en" ? englishEditorial.stories.products[slug as keyof typeof englishEditorial.stories.products] : null;
   const editorial = getEditorialStory(slug)?.story;
   const product = getProduct(slug);
-  const title = editorial?.title ?? product?.name;
+  const title = en?.title ?? editorial?.title ?? product?.name;
   return {
     title: title ? `${title} · Chuyện của Hương` : 'Chuyện của Hương',
-    description: editorial?.tagline ?? product?.description,
+    description: en?.tagline ?? editorial?.tagline ?? product?.description,
   };
 }
 
 export default async function ScentStoryPage({ params }: PageProps) {
+  const t = await serverText();
   const { slug } = await params;
+  const en = (await getLocale()) === "en" ? englishEditorial.stories.products[slug as keyof typeof englishEditorial.stories.products] : null;
   const product = getProduct(slug);
   if (!product) notFound();
 
   const editorial = getEditorialStory(slug);
   const title = editorial?.story.title ?? product.name;
-  const tagline = editorial?.story.tagline ?? product.meaning;
+  const tagline = en?.tagline ?? editorial?.story.tagline ?? product.meaning;
   const collection = editorial?.collection.title ?? getCollection(product.collection)?.name ?? 'Hương nguyên bản';
   const storyImage = editorial?.story.image;
-  const paragraphs = editorial?.story.paragraphs ?? product.story.split('\n\n');
+  const paragraphs = en?.paragraphs ?? editorial?.story.paragraphs ?? product.story.split('\n\n');
   const collectionStoriesUrl = product.collection ? `/stories#${product.collection}` : '/stories';
 
   return (
     <div className={styles.articleShell}>
       <CatalogBreadcrumb>
-        <Link href="/stories">Chuyện của Hương</Link>
+        <Link href="/stories">{t("Chuyện của Hương")}</Link>
         <span aria-current="page">{title}</span>
       </CatalogBreadcrumb>
 
-      <article className={styles.article}>
+      <article className={styles.article} lang={en ? "en" : "vi"}>
         <header className={styles.articleHeader}>
           <Link className={styles.kicker} href={collectionStoriesUrl}>{collection}</Link>
           <h1>{title}</h1>
@@ -57,7 +63,7 @@ export default async function ScentStoryPage({ params }: PageProps) {
           {storyImage ? (
             <Image src={storyImage} alt={`Hũ nến ${title} trong không gian gợi lại câu chuyện`} fill preload sizes="(max-width: 1000px) 92vw, 928px" />
           ) : (
-            <StoreImage src={product.images.find(image => image.kind === 'lifestyle')?.src ?? product.image} alt="Ảnh minh họa bối cảnh câu chuyện" fill unoptimized preload sizes="(max-width: 1000px) 92vw, 928px" />
+            <StoreImage src={product.images.find(image => image.kind === 'lifestyle')?.src ?? product.image} alt={t("Ảnh minh họa bối cảnh câu chuyện")} fill unoptimized preload sizes="(max-width: 1000px) 92vw, 928px" />
           )}
         </figure>
 
@@ -66,8 +72,8 @@ export default async function ScentStoryPage({ params }: PageProps) {
         </div>
 
         <div className={styles.articleActions}>
-          <Link className="btn" href={`/product/${product.slug}`}>Xem mẫu nến <ArrowUpRight size={16} aria-hidden="true" /></Link>
-          <Link className="text-link" href={collectionStoriesUrl}>Khám phá thêm chuyện của hương</Link>
+          <Link className="btn" href={`/product/${product.slug}`}>{t("Xem mẫu nến") + " "}<ArrowUpRight size={16} aria-hidden="true" /></Link>
+          <Link className="text-link" href={collectionStoriesUrl}>{t("Khám phá thêm chuyện của hương")}</Link>
         </div>
       </article>
     </div>

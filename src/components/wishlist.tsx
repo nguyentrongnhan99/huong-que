@@ -1,6 +1,7 @@
 'use client';
 
-import Link from 'next/link';
+import { useText } from '@/components/locale-provider';
+import { LocaleLink as Link } from '@/components/locale-provider';
 import { useSyncExternalStore } from 'react';
 import { Heart } from 'lucide-react';
 import { products } from '@/lib/mien-huong';
@@ -35,15 +36,17 @@ function toggle(slugs: string[], slug: string) {
 }
 
 export function WishlistButton({ slug }: { slug: string }) {
+  const t = useText();
   const slugs = useWishlist();
   const saved = slugs.includes(slug);
-  return <button className="btn btn-outline" type="button" aria-pressed={saved} onClick={() => toggle(slugs, slug)}><Heart size={16} fill={saved ? 'currentColor' : 'none'} aria-hidden />{saved ? 'Đã lưu mùi hương' : 'Lưu mùi hương'}</button>;
+  return <button className="btn btn-outline" type="button" aria-pressed={saved} onClick={() => toggle(slugs, slug)}><Heart size={16} fill={saved ? 'currentColor' : 'none'} aria-hidden />{saved ? t("Đã lưu mùi hương") : t("Lưu mùi hương")}</button>;
 }
 
 export function Wishlist() {
+  const t = useText();
   const slugs = useWishlist();
   const entries = products.filter(product => slugs.includes(product.slug));
-  if (!entries.length) return <div className="commerce-panel"><h2>Chưa lưu mùi hương nào</h2><Link className="btn" href="/shop">Khám phá cửa hàng</Link></div>;
+  if (!entries.length) return <div className="commerce-panel"><h2>{t("Chưa lưu mùi hương nào")}</h2><Link className="btn" href="/shop">{t("Khám phá cửa hàng")}</Link></div>;
   return (
     <div className="product-grid">
       {entries.map(product => (

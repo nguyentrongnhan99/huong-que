@@ -1,1 +1,1 @@
-export { default, metadata } from '@/app/order-confirmation/page';
+export { default, generateMetadata } from '@/app/order-confirmation/page';

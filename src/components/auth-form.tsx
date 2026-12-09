@@ -1,9 +1,10 @@
 'use client';
 
+import { useText } from '@/components/locale-provider';
 import Image from 'next/image';
-import Link from 'next/link';
+import { LocaleLink as Link } from '@/components/locale-provider';
 import { Eye, EyeOff } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useLocaleRouter as useRouter } from '@/components/locale-provider';
 import { useRef, useState, type FormEvent } from 'react';
 import { setClientSession } from '@/lib/client-session';
 import styles from './account.module.css';
@@ -26,6 +27,7 @@ function PasswordField({ name, label, registering, invalid }: { name: string; la
 }
 
 export function AuthForm({ mode, signedOut = false }: { mode: 'login' | 'register'; signedOut?: boolean }) {
+  const t = useText();
   const [error, setError] = useState<{ message: string; mismatch?: boolean }>();
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
@@ -75,24 +77,24 @@ export function AuthForm({ mode, signedOut = false }: { mode: 'login' | 'registe
 
   return <section className={styles.authLayout} aria-labelledby="auth-title">
     <div className={styles.authPhoto}>
-      <Image src="/mien-huong/brand/studio-photo.webp" alt="Nến Miên Hương trong hũ gốm men lam" fill unoptimized preload
+      <Image src="/mien-huong/brand/studio-photo.webp" alt={t("Nến Miên Hương trong hũ gốm men lam")} fill unoptimized preload
         sizes="(max-width: 720px) 100vw, 480px" />
     </div>
     <div className={styles.authPanel}>
-      <nav className={styles.authNav} aria-label="Truy cập tài khoản">
-        <Link href="/auth/login" aria-current={isLogin ? 'page' : undefined}>Đăng nhập</Link>
-        <Link href="/auth/register" aria-current={!isLogin ? 'page' : undefined}>Đăng ký</Link>
+      <nav className={styles.authNav} aria-label={t("Truy cập tài khoản")}>
+        <Link href="/auth/login" aria-current={isLogin ? 'page' : undefined}>{t("Đăng nhập")}</Link>
+        <Link href="/auth/register" aria-current={!isLogin ? 'page' : undefined}>{t("Đăng ký")}</Link>
       </nav>
-      <h1 id="auth-title">{isLogin ? 'Mừng bạn trở lại' : 'Tạo tài khoản'}</h1>
-      <p>{isLogin ? 'Đăng nhập để xem lại đơn hàng và thiết kế của bạn.' : 'Tạo tài khoản để theo dõi đơn hàng tại Miên Hương.'}</p>
-      {signedOut && !error && <p className={styles.authSuccess} role="status">Bạn đã đăng xuất thành công.</p>}
+      <h1 id="auth-title">{isLogin ? t("Mừng bạn trở lại") : t("Tạo tài khoản")}</h1>
+      <p>{isLogin ? t("Đăng nhập để xem lại đơn hàng và thiết kế của bạn.") : t("Tạo tài khoản để theo dõi đơn hàng tại Miên Hương.")}</p>
+      {signedOut && !error && <p className={styles.authSuccess} role="status">{t("Bạn đã đăng xuất thành công.")}</p>}
       <form className={styles.authForm} onSubmit={submit} onChange={() => { if (error) setError(undefined); }}>
         <fieldset disabled={busy}>
-          {!isLogin && <label htmlFor="auth-name">Họ và tên<input id="auth-name" name="name" autoComplete="name" minLength={2} maxLength={120} required /></label>}
+          {!isLogin && <label htmlFor="auth-name">{t("Họ và tên")}<input id="auth-name" name="name" autoComplete="name" minLength={2} maxLength={120} required /></label>}
           <label htmlFor="auth-email">Email<input id="auth-email" name="email" type="email" autoComplete="username" maxLength={254} required /></label>
           <PasswordField name="password" label="Mật khẩu" registering={!isLogin} />
           {!isLogin && <>
-            <small id="auth-password-hint">Mật khẩu có ít nhất 8 ký tự.</small>
+            <small id="auth-password-hint">{t("Mật khẩu có ít nhất 8 ký tự.")}</small>
             <PasswordField name="confirmPassword" label="Xác nhận mật khẩu" registering invalid={error?.mismatch} />
           </>}
           {error && <p className={styles.authError} id="auth-error" role="alert">{error.message}</p>}

@@ -1,1 +1,1 @@
-export { default, metadata } from '../stories/page';
+export { default, generateMetadata } from '../stories/page';

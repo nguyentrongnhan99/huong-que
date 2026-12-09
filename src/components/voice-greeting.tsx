@@ -1,5 +1,6 @@
 'use client';
 
+import { useText } from '@/components/locale-provider';
 import { useEffect, useRef, useState } from 'react';
 import { Mic, Upload } from 'lucide-react';
 import { toPortableWav } from '@/lib/portable-audio';
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export function VoiceGreeting({ voiceId, onChange, onBusy }: Props) {
+  const t = useText();
   const [phase, setPhase] = useState<VoicePhase>('idle');
   const [status, setStatus] = useState('');
   const [seconds, setSeconds] = useState(0);
@@ -152,25 +154,24 @@ export function VoiceGreeting({ voiceId, onChange, onBusy }: Props) {
         {phase === 'recording' ? (
           <button type="button" className="btn" onClick={() => {
             if (recorder.current?.state === 'recording') recorder.current.stop();
-          }}>Dừng · {seconds} / {recordingLimit} giây</button>
+          }}>{t("Dừng ·") + " "}{seconds} / {recordingLimit}{" " + t("giây")}</button>
         ) : (
           <button type="button" className="option" disabled={phase !== 'idle'} onClick={start}>
-            <Mic size={16} aria-hidden="true" /> {voiceId ? 'Ghi âm lại' : 'Ghi âm'}
+            <Mic size={16} aria-hidden="true" /> {voiceId ? t("Ghi âm lại") : t("Ghi âm")}
           </button>
         )}
         <button type="button" className="option" disabled={phase !== 'idle'} onClick={() => input.current?.click()}>
-          <Upload size={16} aria-hidden="true" /> Tải tệp lên
-        </button>
-        <input ref={input} type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm" hidden aria-label="Tệp âm thanh"
+          <Upload size={16} aria-hidden="true" />{" " + t("Tải tệp lên")}</button>
+        <input ref={input} type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm" hidden aria-label={t("Tệp âm thanh")}
           onChange={event => { uploadFile(event.target.files?.[0]); event.target.value = ''; }} />
         {voiceId && <button type="button" className="text-link" disabled={phase !== 'idle'} onClick={() => {
           onChange('');
           setStatus('Đã bỏ đoạn ghi âm khỏi thiết kế.');
-        }}>Bỏ bản ghi</button>}
+        }}>{t("Bỏ bản ghi")}</button>}
       </div>
-      <p className={styles.help}>Tối đa 29 giây. Mã QR sẽ hiện ở vị trí bạn chọn sau khi âm thanh được lưu.</p>
-      {status && <p className={styles.help} role="status">{status}</p>}
-      {voiceId && <audio controls preload="metadata" aria-label="Nghe lại lời nhắn" src={`/api/voice/${voiceId}`} />}
+      <p className={styles.help}>{t("Tối đa 29 giây. Mã QR sẽ hiện ở vị trí bạn chọn sau khi âm thanh được lưu.")}</p>
+      {status && <p className={styles.help} role="status">{t(status)}</p>}
+      {voiceId && <audio controls preload="metadata" aria-label={t("Nghe lại lời nhắn")} src={`/api/voice/${voiceId}`} />}
     </div>
   );
 }

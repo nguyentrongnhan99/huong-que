@@ -67,3 +67,8 @@
 .feedback-production { min-width: 10rem; margin-top: .35rem; }
 .feedback-production summary { cursor: pointer; font-size: .85rem; }
 .feedback-production ul { list-style: none; margin-block: .5rem; }
+
+.support-chat-history { max-height: min(38dvh, 18rem); overflow-y: auto; overscroll-behavior: contain; }
+.support-chat-history:empty { display: none; }
+.support-chat-question { margin: 0.55rem 0; padding: 0.5rem 0.7rem; border-radius: 0.65rem; background: var(--paper, #f3eee4); overflow-wrap: anywhere; }
+.support-chat-answer { padding: 0 0.4rem 0.6rem; overflow-wrap: anywhere; }

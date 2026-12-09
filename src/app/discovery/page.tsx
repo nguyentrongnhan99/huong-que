@@ -1,1 +1,1 @@
-export { default, metadata } from '../cham-huong/page';
+export { default, generateMetadata } from '../cham-huong/page';

@@ -1,1 +1,1 @@
-export { default, metadata } from '../studio/page';
+export { default, generateMetadata } from '../studio/page';

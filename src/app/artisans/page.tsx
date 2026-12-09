@@ -1,9 +1,14 @@
+import { serverText } from '@/lib/server-locale';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { LocaleLink as Link } from '@/components/locale-provider';
 
-export const metadata: Metadata = { title: 'Nghệ nhân · Gốm Bát Tràng' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await serverText();
+  return { title: t('Nghệ nhân · Gốm Bát Tràng') };
+}
 
-export default function Craft() {
+export default async function Craft() {
+  const t = await serverText();
   return (
     <>
       <header className="mh-page-hero">
@@ -20,7 +25,7 @@ export default function Craft() {
         <p>Mỗi bộ sưu tập có hộp giấy màu và họa tiết riêng. Những thiết kế quà tặng lấy cảm hứng từ mái nhà truyền thống, cửa chớp và hộp bát giác. Nến có sẵn đi kèm hộp giấy, với lựa chọn nâng cấp hộp quà.</p>
         <div className="mh-actions">
           <Link className="mh-button" href="/studio">Chọn men và họa tiết</Link>
-          <Link className="mh-text-link" href="/collections">Khám phá bộ sưu tập</Link>
+          <Link className="mh-text-link" href="/collections">{t("Khám phá bộ sưu tập")}</Link>
         </div>
       </section>
     </>

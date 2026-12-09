@@ -1,24 +1,143 @@
 'use client';
-import { useEffect,useState } from 'react';
-import Link from 'next/link';
+
+import { useCallback, useEffect, useState } from 'react';
+import { Bell } from 'lucide-react';
 import { formatPrice } from '@/lib/data';
 import { orderStatus } from '@/lib/order-status';
 import { ProductionSheet } from './production-sheet';
+import { LocaleLink as Link, useText } from './locale-provider';
 
-type DashboardData={users:{id:number;email:string;full_name:string;created_at:string;last_login_at:string|null}[];orders:{id:number;order_code:string;customer_name:string;customer_email:string;total_amount:number;status:string;delivery_date:string;items:unknown}[];subscriptions:{id:number;email:string;created_at:string}[]};
-export function AdminDashboard(){const [data,setData]=useState<DashboardData>({users:[],orders:[],subscriptions:[]});const [message,setMessage]=useState('Đang tải dữ liệu từ MySQL…');const [needsLogin,setNeedsLogin]=useState(false);const [wrongRole,setWrongRole]=useState(false);useEffect(()=>{async function load(){try{const response=await fetch('/api/admin');const result=await response.json();if(!response.ok){setMessage(result.error||'Không tải được dữ liệu.');setNeedsLogin(response.status===401);setWrongRole(response.status===403);return}setData(result);setMessage('Danh sách được đọc trực tiếp từ MySQL.')}catch{setMessage('Không kết nối được máy chủ. Hãy kiểm tra MySQL và chạy lại website.')}}void load()},[]);
-  const [updating,setUpdating]=useState<number | null>(null);
-  async function updateStatus(id:number,status:string) {
+type DashboardData = {
+  users: {id: number; full_name: string; email: string; created_at: string; last_login_at: string | null}[];
+  orders: {id: number; order_code: string; customer_name: string; customer_email: string; total_amount: number; status: string; delivery_date: string; items: unknown}[];
+  subscriptions: {id: number; email: string; created_at: string}[];
+};
+type Notification = { order_code: string };
+const empty = { users: [], orders: [], subscriptions: [] };
+
+export function AdminDashboard() {
+  const [data, setData] = useState<DashboardData>(empty);
+  const [message, setMessage] = useState('');
+  const [updating, setUpdating] = useState<number | null>(null);
+  const [alerts, setAlerts] = useState<{count: number; items: Notification[]}>({ count: 0, items: [] });
+  const [alertsFailed, setAlertsFailed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const t = useText();
+
+  const load = useCallback(async () => {
+    try {
+      const response = await fetch('/api/admin', { cache: 'no-store' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      setData(result);
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const checkNotifications = useCallback(async () => {
+    if (document.visibilityState === 'hidden') return;
+    try {
+      const response = await fetch('/api/admin/notifications', { cache: 'no-store' });
+      if (!response.ok) throw new Error();
+      setAlerts(await response.json());
+      setAlertsFailed(false);
+    } catch { setAlertsFailed(true); }
+  }, []);
+
+  useEffect(() => {
+    const initial = window.setTimeout(() => {
+      void load().then(ok => { if (!ok) setMessage('Không tải được dữ liệu quản trị.'); });
+      void checkNotifications();
+    }, 0);
+    const timer = window.setInterval(checkNotifications, 15_000);
+    document.addEventListener('visibilitychange', checkNotifications);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', checkNotifications);
+    };
+  }, [load, checkNotifications]);
+
+  async function openOrder(orderCode: string) {
+    if (!(await load())) {
+      setMessage('Không tải được dữ liệu quản trị.');
+      return;
+    }
+    try {
+      const response = await fetch('/api/admin/notifications', { method: 'PATCH', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ orderCode }) });
+      if (!response.ok) throw new Error();
+      void checkNotifications();
+      setOpen(false);
+      requestAnimationFrame(() => {
+        const row = document.getElementById(orderCode);
+        row?.focus({ preventScroll: true });
+        row?.scrollIntoView({ block: 'center' });
+        if (!row) setMessage('Đơn hàng này không còn trong danh sách gần đây.');
+      });
+    } catch { setMessage('Chưa mở được thông báo.'); }
+  }
+
+  async function updateStatus(id: number, status: string) {
     setUpdating(id);
     try {
-      const response = await fetch('/api/admin', {
-        method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id,status}),
-      });
-      if (!response.ok) throw new Error((await response.json()).error);
-      setData(current=>({...current,orders:current.orders.map(order=>order.id===id?{...order,status}:order)}));
+      const response = await fetch('/api/admin', { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id,status}) });
+      if (!response.ok) throw new Error();
+      setData(current => ({ ...current, orders: current.orders.map(order => order.id === id ? { ...order, status } : order) }));
       setMessage('Đã cập nhật trạng thái đơn.');
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Chưa cập nhật được trạng thái.');
-    } finally { setUpdating(null); }
+    } catch { setMessage('Chưa cập nhật được trạng thái.'); }
+    finally { setUpdating(null); }
   }
-  return <div className="container page-content"><div className="page-hero"><span className="eyebrow-light">KHU VỰC QUẢN TRỊ</span><h1>Quản trị Miên Hương</h1><p>Theo dõi tài khoản khách hàng, đơn hàng và danh sách nhận thư.</p></div><p className="notice" style={{marginTop:20}}>{message}</p>{needsLogin&&<div className="empty-state" style={{marginTop:16}}><p>Đăng nhập bằng email được khai báo trong <code>ADMIN_EMAILS</code>. Tài khoản demo mặc định là <strong>admin@huongque.local</strong>.</p><div className="hero-actions" style={{justifyContent:'center'}}><Link className="btn" href="/auth/login">Đăng nhập Admin</Link><Link className="btn btn-outline" href="/auth/register">Tạo tài khoản Admin demo</Link></div></div>}{wrongRole&&<div className="empty-state" style={{marginTop:16}}>Email đang đăng nhập chưa có quyền Admin. Kiểm tra <code>ADMIN_EMAILS</code> trong `.env.local`, sau đó đăng xuất và đăng nhập lại.</div>}<div className="admin-stats"><div className="stat-card"><span>TÀI KHOẢN</span><strong>{data.users.length}</strong></div><div className="stat-card"><span>ĐƠN HÀNG</span><strong>{data.orders.length}</strong></div><div className="stat-card"><span>ĐĂNG KÝ NHẬN TIN</span><strong>{data.subscriptions.length}</strong></div></div><h2 className="admin-heading">Đơn hàng gần đây</h2><div className="table-wrap"><table className="data-table"><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Email</th><th>Ngày giao</th><th>Tổng</th><th>Trạng thái</th></tr></thead><tbody>{data.orders.map(o=><tr key={o.id}><td>{o.order_code}<ProductionSheet orderCode={o.order_code} items={o.items}/></td><td>{o.customer_name}</td><td>{o.customer_email}</td><td>{new Date(`${o.delivery_date}T00:00:00`).toLocaleDateString('vi-VN')}</td><td>{formatPrice(Number(o.total_amount))}</td><td><select aria-label={"Trạng thái đơn " + o.order_code} value={o.status} disabled={updating!==null} onChange={event=>void updateStatus(o.id,event.target.value)}>{Object.entries(orderStatus).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></td></tr>)}</tbody></table>{!data.orders.length&&<div className="empty-state">Chưa có đơn hàng hoặc chưa tải được dữ liệu.</div>}</div><h2 className="admin-heading">Người dùng đã đăng ký</h2><div className="table-wrap"><table className="data-table"><thead><tr><th>Tên</th><th>Email</th><th>Ngày tạo</th><th>Đăng nhập gần nhất</th></tr></thead><tbody>{data.users.map(u=><tr key={u.id}><td>{u.full_name}</td><td>{u.email}</td><td>{new Date(u.created_at).toLocaleDateString('vi-VN')}</td><td>{u.last_login_at?new Date(u.last_login_at).toLocaleString('vi-VN'):'Chưa đăng nhập'}</td></tr>)}</tbody></table>{!data.users.length&&<div className="empty-state">Chưa có tài khoản người dùng.</div>}</div><h2 className="admin-heading">Email đăng ký nhận tin</h2><div className="table-wrap"><table className="data-table"><thead><tr><th>Email</th><th>Ngày đăng ký</th></tr></thead><tbody>{data.subscriptions.map(s=><tr key={s.id}><td>{s.email}</td><td>{new Date(s.created_at).toLocaleDateString('vi-VN')}</td></tr>)}</tbody></table>{!data.subscriptions.length&&<div className="empty-state">Chưa có email đăng ký.</div>}</div></div>}
+
+  const date = (value: string) => new Date(value).toLocaleDateString(t('vi-VN', 'en-GB'));
+  return <div className="container page-content">
+    <div className="page-hero"><span className="eyebrow-light">{t('KHU VỰC QUẢN TRỊ','ADMINISTRATION')}</span>
+      <h1>{t('Quản trị Miên Hương','Miên Hương Administration')}</h1>
+      <p>{t('Theo dõi tài khoản khách hàng, đơn hàng và danh sách nhận thư.','Manage customer accounts, orders, and newsletter subscriptions.')}</p>
+    </div>
+    <section className="commerce-panel" aria-label={t('Thông báo đơn hàng','Order notifications')}>
+      <button type="button" className="option" aria-expanded={open} aria-controls="order-alerts" onClick={() => setOpen(value => !value)}>
+        <Bell size={17} aria-hidden="true" /> {t('Đơn hàng mới','New orders')} ({alerts.count})
+      </button>
+      <div id="order-alerts" hidden={!open}>
+        {alertsFailed ? <p>{t('Chưa tải được thông báo.','Could not load notifications.')}</p>
+          : !alerts.items.length ? <p>{t('Chưa có thông báo mới.','No new notifications.')}</p>
+          : <ul className="order-review-panel">{alerts.items.map(item => <li key={item.order_code}>
+            <button type="button" className="text-link" onClick={() => void openOrder(item.order_code)}>
+              {t('Mở đơn','Open order')} {item.order_code}
+            </button>
+          </li>)}</ul>}
+      </div>
+    </section>
+    {message && <p className="notice" role="status">{t(message)}</p>}
+    <div className="admin-stats">
+      <div className="stat-card"><span>{t('TÀI KHOẢN','ACCOUNTS')}</span><strong>{data.users.length}</strong></div>
+      <div className="stat-card"><span>{t('ĐƠN HÀNG','ORDERS')}</span><strong>{data.orders.length}</strong></div>
+      <div className="stat-card"><span>{t('ĐĂNG KÝ NHẬN TIN','SUBSCRIBERS')}</span><strong>{data.subscriptions.length}</strong></div>
+    </div>
+    <h2 className="admin-heading">{t('Đơn hàng gần đây','Recent orders')}</h2>
+    <div className="table-wrap"><table className="data-table">
+      <thead><tr>{['Mã đơn','Khách hàng','Email','Ngày giao','Tổng','Trạng thái'].map(cell => <th key={cell}>{t(cell)}</th>)}</tr></thead>
+      <tbody>{data.orders.map(order => <tr key={order.id} id={order.order_code} tabIndex={-1}>
+        <td>{order.order_code}<ProductionSheet orderCode={order.order_code} items={order.items}/></td>
+        <td>{order.customer_name}</td><td>{order.customer_email}</td><td>{date(order.delivery_date + 'T00:00:00')}</td><td>{formatPrice(Number(order.total_amount))}</td>
+        <td><select aria-label={t('Trạng thái','Status') + ' ' + order.order_code} value={order.status}
+          disabled={updating !== null} onChange={event => void updateStatus(order.id,event.target.value)}>
+          {Object.entries(orderStatus).map(([value,label]) => <option value={value} key={value}>{t(label)}</option>)}
+        </select></td>
+      </tr>)}</tbody>
+    </table>{!data.orders.length && <p>{t('Chưa có đơn hàng.','No orders yet.')}</p>}</div>
+    <h2 className="admin-heading">{t('Người dùng đã đăng ký','Registered customers')}</h2>
+    <div className="table-wrap"><table className="data-table"><thead><tr>
+      {['Tên','Email','Ngày tạo','Đăng nhập gần nhất'].map(cell => <th key={cell}>{t(cell)}</th>)}
+    </tr></thead><tbody>{data.users.map(user => <tr key={user.id}><td>{user.full_name}</td><td>{user.email}</td>
+      <td>{date(user.created_at)}</td><td>{user.last_login_at ? date(user.last_login_at) : t('Chưa đăng nhập','Never signed in')}</td></tr>)}</tbody></table></div>
+    <h2 className="admin-heading">{t('Email đăng ký nhận tin','Newsletter subscriptions')}</h2>
+    <div className="table-wrap"><table className="data-table"><thead><tr><th>Email</th><th>{t('Ngày đăng ký','Subscribed on')}</th></tr></thead>
+      <tbody>{data.subscriptions.map(subscription => <tr key={subscription.id}><td>{subscription.email}</td><td>{date(subscription.created_at)}</td></tr>)}</tbody>
+    </table></div>
+    <Link className="text-link" href="/account">{t('Về tài khoản của tôi','Back to my account')}</Link>
+  </div>;
+}

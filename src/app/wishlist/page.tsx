@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation';
+import { localeRedirect as redirect } from '@/lib/server-locale';
 
-export default function WishlistPage() {
-  redirect('/collections');
+export default async function WishlistPage() {
+  await redirect('/collections');
 }

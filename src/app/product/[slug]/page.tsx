@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { getLocale, localePermanentRedirect } from '@/lib/server-locale';
+import { englishProducts } from '@/lib/english-content';
+import { notFound } from 'next/navigation';
 import { ProductDetail } from '@/components/product-detail';
 import { getProduct, legacyProductSlugs, allProducts } from '@/lib/mien-huong';
 
@@ -12,13 +14,15 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const product = getProduct(slug);
-  return { title: product?.name ?? 'Sản phẩm', description: product?.description };
+  const en = (await getLocale()) === 'en';
+  const content = (en && englishProducts[slug]) || product;
+  return { title: content?.name ?? (en ? 'Product' : 'Sản phẩm'), description: content?.description };
 }
 
 export default async function ProductPage({ params,searchParams }: PageProps) {
   const { slug } = await params;
   const redirectSlug = Object.hasOwn(legacyProductSlugs, slug) ? legacyProductSlugs[slug] : undefined;
-  if (redirectSlug) permanentRedirect(`/product/${redirectSlug}`);
+  if (redirectSlug) return localePermanentRedirect(`/product/${redirectSlug}`);
   const product = getProduct(slug);
   if (!product) notFound();
   const {edit}=await searchParams;

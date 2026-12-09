@@ -1,5 +1,5 @@
-import { permanentRedirect } from 'next/navigation';
+import { localePermanentRedirect } from '@/lib/server-locale';
 
 export default function Refill() {
-  permanentRedirect('/about#gallery-gom');
+  return localePermanentRedirect('/about#gallery-gom');
 }

@@ -1,5 +1,8 @@
+import { serverText } from '@/lib/server-locale';
+import { englishEditorial, englishProducts } from '@/lib/english-content';
+import { getLocale } from '@/lib/server-locale';
 import Image from 'next/image';
-import Link from 'next/link';
+import { LocaleLink as Link } from '@/components/locale-provider';
 import { ArrowRight, AudioLines, Layers3, Sparkles } from 'lucide-react';
 import { BrandHero, BrandPhoto } from '@/components/brand-editorial';
 import { DiscoveryPhoto } from '@/components/discovery-photo';
@@ -29,33 +32,35 @@ const communityFeedback = [
   ["Một chút Việt Nam trong căn phòng nhỏ","Mình thích cách Miên Hương đưa những mùi hương rất Việt vào một sản phẩm hiện đại. Chiếc hũ gốm cũng đẹp đến mức khi dùng hết nến, mình vẫn muốn giữ lại để trang trí bàn làm việc.","Hoàng Nam · 27 tuổi, TP. Hồ Chí Minh","Sản phẩm: Hương góc phố - BST “Phố Thị”"],
 ] as const;
 
-export default function Home() {
+export default async function Home() {
+  const t = await serverText();
+  const en = (await getLocale()) === "en" ? englishEditorial : null;
   const stories = featured.flatMap(slug => products.find(item => item.slug === slug) ?? []);
   return (
     <>
-      <BrandHero home>
-        <p>Giữ gìn hồn Việt qua từng làn hương, thắp sáng ký ức trong từng ngọn nến</p>
+      <BrandHero home title={en ? "Vietnamese memories, woven in scent." : undefined}>
+        <p>{en ? "Discover a familiar fragrance or make a candle that holds a memory of your own." : "Giữ gìn hồn Việt qua từng làn hương, thắp sáng ký ức trong từng ngọn nến"}</p>
         <div className={styles.actions}>
-          <Link className="btn" href="/studio">Dệt hương ngay <ArrowRight size={16} aria-hidden="true" /></Link>
-          <Link className="btn btn-outline" href="/collections">Khám phá bộ sưu tập</Link>
+          <Link className="btn" href="/studio">{t("Dệt hương ngay") + " "}<ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link className="btn btn-outline" href="/collections">{en ? "Explore our candles" : t("Khám phá bộ sưu tập")}</Link>
         </div>
       </BrandHero>
 
       <section className={styles.section} aria-labelledby="home-stories">
         <div className={`${styles.shell} ${styles.split}`} data-brand-reveal>
-          <BrandPhoto src="/mien-huong/brand/brand-story.webp" alt="Người thợ rót sáp vào hũ gốm men lam" />
+          <BrandPhoto src="/mien-huong/brand/brand-story.webp" alt={t("Người thợ rót sáp vào hũ gốm men lam")} />
           <div className={styles.copy}>
-            <p className="mh-overline">Chuyện của Hương</p>
-            <h2 id="home-stories">{storyIntroduction.title}</h2>
-            <p>{storyIntroduction.paragraphs[0]}</p>
+            <p className="mh-overline">{t("Chuyện của Hương")}</p>
+            <h2 id="home-stories">{en?.stories.lead ?? storyIntroduction.title}</h2>
+            <p>{en?.stories.intro[0] ?? storyIntroduction.paragraphs[0]}</p>
             <ul className={styles.storyLinks}>
               {stories.map(product => (
-                <li key={product.slug}><Link href={product.storyUrl}>{product.name}<ArrowRight size={16} aria-hidden="true" /></Link></li>
+                <li key={product.slug}><Link href={product.storyUrl}>{(en && englishProducts[product.slug]?.name) || product.name}<ArrowRight size={16} aria-hidden="true" /></Link></li>
               ))}
             </ul>
             <div className={styles.actions}>
-              <Link className="btn btn-outline" href="/stories">Đọc các câu chuyện</Link>
-              <Link className="text-link" href="/about">Về Miên Hương</Link>
+              <Link className="btn btn-outline" href="/stories">{t("Đọc các câu chuyện")}</Link>
+              <Link className="text-link" href="/about">{t("Về Miên Hương")}</Link>
             </div>
           </div>
         </div>
@@ -63,12 +68,12 @@ export default function Home() {
 
       <section className={`${styles.section} ${styles.surface}`} aria-labelledby="home-discovery">
         <div className={`${styles.shell} ${styles.split} ${styles.reverse}`} data-brand-reveal>
-          <DiscoveryPhoto className={styles.photo} alt="Bộ thử Chạm Hương trên nền vải" />
+          <DiscoveryPhoto className={styles.photo} alt={t("Bộ thử Chạm Hương trên nền vải")} />
           <div className={styles.copy}>
             <p className="mh-overline">Chạm Hương · {formatPrice(pricing.discovery)}</p>
-            <h2 id="home-discovery">Chưa biết bắt đầu từ mùi hương nào?</h2>
-            <p>Ba cây nến sáp trắng 20g, ba mùi hương để bạn khám phá.</p>
-            <Link className="btn" href="/cham-huong#chon-mui">Khám phá ngay <ArrowRight size={16} aria-hidden="true" /></Link>
+            <h2 id="home-discovery">{en?.discovery.hook ?? t("Chưa biết bắt đầu từ mùi hương nào?")}</h2>
+            <p>{en?.discovery.support ?? t("Ba cây nến sáp trắng 20g, ba mùi hương để bạn khám phá.")}</p>
+            <Link className="btn" href="/cham-huong#chon-mui">{t("Khám phá ngay") + " "}<ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
         </div>
       </section>
@@ -77,13 +82,13 @@ export default function Home() {
         <div className={styles.shell} data-brand-reveal>
           <header className={styles.collectionHeading}>
             <div>
-              <p className="mh-overline">Gửi Hương</p>
-              <h2 id="home-collections">Bốn miền ký ức</h2>
-              <p>Nến nguyên bản và nến phối hương từ nếp nhà, bốn mùa, phố thị và ngày Tết.</p>
+              <p className="mh-overline">{t("Gửi Hương")}</p>
+              <h2 id="home-collections">{t("Bốn miền ký ức")}</h2>
+              <p>{t("Nến nguyên bản và nến phối hương từ nếp nhà, bốn mùa, phố thị và ngày Tết.")}</p>
             </div>
             <div className={styles.actions}>
-              <Link className="btn btn-outline" href="/collections?view=original">Nến nguyên bản</Link>
-              <Link className="text-link" href="/collections">Tất cả bộ sưu tập <ArrowRight size={15} aria-hidden="true" /></Link>
+              <Link className="btn btn-outline" href="/collections?view=original">{t("Nến nguyên bản")}</Link>
+              <Link className="text-link" href="/collections">{t("Tất cả bộ sưu tập") + " "}<ArrowRight size={15} aria-hidden="true" /></Link>
             </div>
           </header>
           <div className={styles.collectionGrid}>
@@ -94,7 +99,7 @@ export default function Home() {
                 </div>
                 <div>
                   <h3>{collection.name} <ArrowRight size={16} aria-hidden="true" /></h3>
-                  <p>{collection.concept}</p>
+                  <p>{t(collection.concept)}</p>
                 </div>
               </Link>
             ))}
@@ -104,29 +109,29 @@ export default function Home() {
 
       <section className={`${styles.section} ${styles.surface}`} aria-labelledby="home-studio">
         <div className={`${styles.shell} ${styles.split}`} data-brand-reveal>
-          <BrandPhoto src="/mien-huong/brand/studio-photo.webp" alt="Nến gốm men lam bên cốm, gỗ và lá sen" />
+          <BrandPhoto src="/mien-huong/brand/studio-photo.webp" alt={t("Nến gốm men lam bên cốm, gỗ và lá sen")} />
           <div className={styles.copy}>
-            <p className="mh-overline">Dệt Hương</p>
-            <h2 id="home-studio">Nếu ký ức có mùi hương, bạn sẽ kể câu chuyện nào?</h2>
-            <p>Nến cá nhân hóa 180g, từ {formatPrice(pricing.studio)}.</p>
+            <p className="mh-overline">{t("Dệt Hương")}</p>
+            <h2 id="home-studio">{en?.community.ctaTitle ?? "Nếu ký ức có mùi hương, bạn sẽ kể câu chuyện nào?"}</h2>
+            <p>{t("Nến cá nhân hóa 180g, từ") + " "}{formatPrice(pricing.studio)}.</p>
             <ul className={styles.featureList}>
               {steps.map(({ Icon, title, copy }) => <li key={title}><Icon size={21} aria-hidden="true" /><div><strong>{title}</strong><p>{copy}</p></div></li>)}
             </ul>
-            <Link className="btn" href="/studio">Bắt đầu Dệt Hương <ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link className="btn" href="/studio">{t("Bắt đầu Dệt Hương") + " "}<ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
         </div>
       </section>
 
       <section className={`${styles.section} ${styles.community}`} aria-labelledby="home-community">
         <div className={styles.shell} data-brand-reveal>
-          <p className="mh-overline">Cộng đồng &amp; Những miền ký ức</p>
-          <h2 id="home-community">Mỗi Mùi Hương, Một Miền Ký Ức</h2>
-          <p>Cùng Miên Hương lưu giữ những điều thân thuộc, kể lại những câu chuyện chưa phai và trao gửi yêu thương qua từng ngọn nến.</p>
-          <blockquote>Có những ký ức không cần gọi tên, chỉ cần một mùi hương để tìm về</blockquote>
-          <dl>{community.map(([value, label]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-          <div className={styles.communityFeedback} aria-label="Chia sẻ từ cộng đồng">
-            {communityFeedback.map(([title, quote, person, product]) => (
-              <figure key={title}><h3>{title}</h3><blockquote>“{quote}”</blockquote><figcaption><strong>{person}</strong><span>{product}</span></figcaption></figure>
+          <p className="mh-overline">{en?.community.label ?? "Cộng đồng & Những miền ký ức"}</p>
+          <h2 id="home-community">{en?.community.title ?? "Mỗi Mùi Hương, Một Miền Ký Ức"}</h2>
+          <p>{en?.community.intro ?? "Cùng Miên Hương lưu giữ những điều thân thuộc, kể lại những câu chuyện chưa phai và trao gửi yêu thương qua từng ngọn nến."}</p>
+          <blockquote>{en?.community.quote ?? "Có những ký ức không cần gọi tên, chỉ cần một mùi hương để tìm về"}</blockquote>
+          <dl>{(en?.community.metrics ?? community).map(([value, label]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          <div className={styles.communityFeedback} aria-label={t("Chia sẻ từ cộng đồng")}>
+            {(en?.community.reviews ?? communityFeedback).map(([title, quote, person, product]) => (
+              <figure key={title}><h3>{title}</h3><blockquote>{en ? quote : `“${quote}”`}</blockquote><figcaption><strong>{person}</strong><span>{product.replace("\v", " · ")}</span></figcaption></figure>
             ))}
           </div>
         </div>

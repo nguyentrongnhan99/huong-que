@@ -1,5 +1,6 @@
 'use client';
 
+import { useText } from '@/components/locale-provider';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
@@ -176,6 +177,7 @@ function aimAtQr(stage: Viewer, closeup = false) {
 }
 
 export function Candle3D({ color, ink, pattern, sticker, patternName, placement, onPlacementChange, canPlace, topColor, lid, qr, qrPalette, coreColors }: Props) {
+  const t = useText();
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
   const qrCanvas = useRef<HTMLCanvasElement>(null);
@@ -454,7 +456,7 @@ export function Candle3D({ color, ink, pattern, sticker, patternName, placement,
   return (
     <>
       <div className={styles.stage} ref={host} role="img" data-placing={placeMode}
-        aria-label={fallback ? 'Hình minh họa nến' : placeMode ? 'Kéo để đặt họa tiết trên hũ' : 'Mô hình nến 3D, có thể xoay bằng thao tác kéo'}
+        aria-label={fallback ? t("Hình minh họa nến") : placeMode ? t("Kéo để đặt họa tiết trên hũ") : t("Mô hình nến 3D, có thể xoay bằng thao tác kéo")}
         onPointerDown={event => {
           if (!placeMode || !event.isPrimary || event.button !== 0 || !moveSticker(event)) return;
           drag.current = event.pointerId;
@@ -473,28 +475,28 @@ export function Candle3D({ color, ink, pattern, sticker, patternName, placement,
       </div>
       {!fallback && qrArtwork && <div hidden>{qrArtwork}</div>}
       {!fallback && (
-        <div className={styles.viewControls} aria-label="Điều khiển mô hình">
-          <button type="button" className="option" onClick={() => rotate(-Math.PI / 4)}>Xoay trái</button>
+        <div className={styles.viewControls} aria-label={t("Điều khiển mô hình")}>
+          <button type="button" className="option" onClick={() => rotate(-Math.PI / 4)}>{t("Xoay trái")}</button>
           <button type="button" className="option" onClick={() => {
             if (viewer.current) resetView(viewer.current);
-          }}>Về góc đầu</button>
-          <button type="button" className="option" onClick={() => rotate(Math.PI / 4)}>Xoay phải</button>
+          }}>{t("Về góc đầu")}</button>
+          <button type="button" className="option" onClick={() => rotate(Math.PI / 4)}>{t("Xoay phải")}</button>
           {qr && !coreColors && <button type="button" className="option" onClick={() => {
             if (viewer.current) aimAtQr(viewer.current, true);
-          }}>Phóng mã QR trên hũ</button>}
+          }}>{t("Phóng mã QR trên hũ")}</button>}
         </div>
       )}
       {canPlace && pattern !== 'plain' && (
-        <div className={styles.stickerControls} aria-label="Vị trí và kích thước họa tiết">
-          {!fallback && <button type="button" className="option" aria-pressed={placeMode} onClick={() => setPlacing(!placing)}>{placeMode ? 'Xong vị trí' : 'Di chuyển họa tiết'}</button>}
-          <label>Kích thước họa tiết<input type="range" min=".4" max="1.45" step=".01" value={placement.scale}
+        <div className={styles.stickerControls} aria-label={t("Vị trí và kích thước họa tiết")}>
+          {!fallback && <button type="button" className="option" aria-pressed={placeMode} onClick={() => setPlacing(!placing)}>{placeMode ? t("Xong vị trí") : t("Di chuyển họa tiết")}</button>}
+          <label>{t("Kích thước họa tiết")}<input type="range" min=".4" max="1.45" step=".01" value={placement.scale}
             onChange={event => onPlacementChange({ ...placement, scale: Number(event.target.value) })} /></label>
-          {placeMode && <><p>Kéo trên thân hũ để đặt họa tiết, dùng các nút xoay để chọn mặt khác.</p>
-            <label>Xoay vị trí quanh hũ<input type="range" min="-.5" max=".49" step=".01" value={placement.turn}
+          {placeMode && <><p>{t("Kéo trên thân hũ để đặt họa tiết, dùng các nút xoay để chọn mặt khác.")}</p>
+            <label>{t("Xoay vị trí quanh hũ")}<input type="range" min="-.5" max=".49" step=".01" value={placement.turn}
               onChange={event => onPlacementChange({ ...placement, turn: Number(event.target.value) })} /></label>
-            <label>Độ cao trên hũ<input type="range" min=".06" max=".94" step=".01" value={placement.height}
+            <label>{t("Độ cao trên hũ")}<input type="range" min=".06" max=".94" step=".01" value={placement.height}
               onChange={event => onPlacementChange({ ...placement, height: Number(event.target.value) })} /></label></>}
-          <button type="button" className="option" onClick={() => onPlacementChange(defaultStickerPlacement)}>Đặt lại họa tiết</button>
+          <button type="button" className="option" onClick={() => onPlacementChange(defaultStickerPlacement)}>{t("Đặt lại họa tiết")}</button>
         </div>
       )}
     </>

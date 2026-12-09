@@ -6,6 +6,7 @@ import { canonicalItem } from '@/lib/order-items';
 import { formatDeliveryDate, getShipping, localDeliveryDate } from '@/lib/pricing';
 import { discoveryVoucher, qrPaymentMethod, type CheckoutQuote } from '@/lib/demo-checkout';
 import { ensureCheckoutLocks } from '@/lib/demo-storage';
+import { ensureOrderFeedbackTables } from '@/lib/order-feedback';
 import type { CartItem } from '@/lib/cart';
 
 type StoredLine = CartItem & { orderShipping?: CheckoutQuote['shipping']; orderDiscount?: number };
@@ -124,7 +125,7 @@ export async function POST(request: Request) {
     }
 
     const session = await readSession();
-    await ensureCheckoutLocks();
+    await Promise.all([ensureCheckoutLocks(), ensureOrderFeedbackTables()]);
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
@@ -148,6 +149,7 @@ export async function POST(request: Request) {
       );
       const created = await readOrder(connection, orderCode);
       if (!created) throw new Error('Order not available in transaction');
+      await connection.execute('INSERT INTO order_notifications (order_code) VALUES (?)', [orderCode]);
       await connection.commit();
       return Response.json(receipt(orderCode, created), { status: 201 });
     } catch (error) {

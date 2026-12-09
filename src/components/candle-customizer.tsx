@@ -1,8 +1,10 @@
 'use client';
 
+import { useLocale, useText } from '@/components/locale-provider';
+import { englishEditorial } from '@/lib/english-content';
 import Image from 'next/image';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { LocaleLink as Link } from '@/components/locale-provider';
+import { useLocaleRouter as useRouter } from '@/components/locale-provider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { ArrowDown, ArrowUp, ShoppingBag } from 'lucide-react';
@@ -60,24 +62,29 @@ function initialDesign(scent: string, edit?: CartItem): Design {
 }
 
 function WaxLayers({ layers }: { layers: WaxLayer[] }) {
-  return <div className={styles.wax} aria-label="Mặt cắt minh họa">{layers.map((layer, index) => {
+  const t = useText();
+  return <div className={styles.wax} aria-label={t("Mặt cắt minh họa")}>{layers.map((layer, index) => {
     const color = getWaxColor(layer.waxColorId);
     return <div key={index} className={styles.waxBand} style={{ background: color?.hex ?? '#FAF8F2' }}>
-      <span>{layers.length === 1 ? 'Một lớp sáp' : studioLayers[index]}</span>
-      <strong>{getStudioScent(layer.scentId)?.name ?? 'Chưa chọn'} · {color?.name ?? 'Trắng sứ'}</strong>
+      <span>{layers.length === 1 ? t("Một lớp sáp") : studioLayers[index]}</span>
+      <strong>{getStudioScent(layer.scentId)?.name ?? t("Chưa chọn")} · {color?.name ?? t("Trắng sứ")}</strong>
     </div>;
   })}</div>;
 }
 
 export function CandleCustomizer({ scent, editId }: { scent: string; editId?: string }) {
+  const t = useText();
   const cart = useCart();
-  if (editId && !cart) return <p>Đang mở thiết kế trong giỏ…</p>;
+  if (editId && !cart) return <p>{t("Đang mở thiết kế trong giỏ…")}</p>;
   const edit = editId ? cart?.find(item => item.id === editId && item.selection?.kind === 'studio') : undefined;
-  if (editId && !edit) return <p>Không tìm thấy thiết kế này. <Link href="/cart" className="text-link">Về giỏ hàng</Link></p>;
+  if (editId && !edit) return <p>{t("Không tìm thấy thiết kế này.") + " "}<Link href="/cart" className="text-link">{t("Về giỏ hàng")}</Link></p>;
   return <Studio key={editId ?? scent} scent={scent} edit={edit} />;
 }
 
 function Studio({ scent, edit }: { scent: string; edit?: CartItem }) {
+  const t = useText();
+  const en = useLocale() === "en" ? englishEditorial.studio : null;
+  const patternLabel = (value: string) => t(value);
   const [design, setDesign] = useState(() => initialDesign(scent, edit));
   const [step, setStep] = useState(0);
   const [started, setStarted] = useState(!!edit);
@@ -295,127 +302,127 @@ function Studio({ scent, edit }: { scent: string; edit?: CartItem }) {
 
   return <>
     <section id="bat-dau" className={styles.hero}>
-      <h1><Image src="/mien-huong/brand/det-wordmark.webp" alt="Dệt Hương" width={520} height={145} priority/></h1>
-      <p>Tự tay dệt nên miền hương mang dấu ấn riêng của bạn</p>
-      {!edit && <button type="button" className="btn" aria-expanded={started} aria-controls="det-huong-builder" onClick={startDesign}>Bắt đầu</button>}
+      <h1><Image src="/mien-huong/brand/det-wordmark.webp" alt={en?.title ?? "Dệt Hương"} width={520} height={145} priority/></h1>
+      <p>{en?.hero ?? "Tự tay dệt nên miền hương mang dấu ấn riêng của bạn"}</p>
+      {!edit && <button type="button" className="btn" aria-expanded={started} aria-controls="det-huong-builder" onClick={startDesign}>{t("Bắt đầu")}</button>}
     </section>
     <section id="det-huong-builder" className="container section" hidden={!started}>
     {started && (!entry ? <section className={styles.entry}>
-    <h2 ref={entryHeading} tabIndex={-1}>Bạn muốn thiết kế hương thơm riêng theo cách nào?</h2>
+    <h2 ref={entryHeading} tabIndex={-1}>{t("Bạn muốn thiết kế hương thơm riêng theo cách nào?")}</h2>
     <div className={styles.controlRow}>
-      <button className="btn" onClick={()=>{setEntry('memory');go(0)}}>Từ ký ức</button>
-      <button className="btn btn-outline" onClick={()=>{setEntry('preference');go(0)}}>Theo sở thích</button>
+      <button className="btn" onClick={()=>{setEntry('memory');go(0)}}>{t("Từ ký ức")}</button>
+      <button className="btn btn-outline" onClick={()=>{setEntry('preference');go(0)}}>{t("Theo sở thích")}</button>
     </div>
-    <button type="button" className="text-link" onClick={restore}>Tiếp tục bản nháp</button>
-    {status && <p role="status">{status}</p>}{error && <p role="alert">{error}</p>}
+    <button type="button" className="text-link" onClick={restore}>{t("Tiếp tục bản nháp")}</button>
+    {status && <p role="status">{t(status)}</p>}{error && <p role="alert">{t(error)}</p>}
   </section> : <div className={styles.studio}>
-    <nav className={styles.progress} aria-label="Các bước thiết kế"><ol>{steps.map(([label], index) =>
-      <li key={label}><button type="button" aria-current={index===step?'step':undefined} disabled={busy || voiceBusy} onClick={()=>go(index)}><span>{index+1}</span>{label}</button></li>
+    <nav className={styles.progress} aria-label={t("Các bước thiết kế")}><ol>{steps.map(([label], index) =>
+      <li key={label}><button type="button" aria-current={index===step?'step':undefined} disabled={busy || voiceBusy} onClick={()=>go(index)}><span>{index+1}</span>{en?.steps[index][0] ?? label}</button></li>
     )}</ol></nav>
     <div className={styles.columns + ' v2-studio-columns'}>
-      <aside className={styles.preview + ' v2-preview'} aria-label="Xem trước thiết kế">
-        <Candle3D color={glaze.color} ink={glaze.ink} pattern={design.pattern} patternName={pattern?.name} sticker={pattern?.image}
+      <aside className={styles.preview + ' v2-preview'} aria-label={t("Xem trước thiết kế")}>
+        <Candle3D color={glaze.color} ink={glaze.ink} pattern={design.pattern} patternName={pattern?.name && patternLabel(pattern.name)} sticker={pattern?.image}
           placement={design.placement} canPlace={step===2} onPlacementChange={placement=>setDesign(current=>({...current,placement}))}
           topColor={getWaxColor(design.layers[0].waxColorId)?.hex} lid={lid}
           coreColors={step===0 ? design.layers.map(layer=>getWaxColor(layer.waxColorId)?.hex ?? '#FAF8F2') : undefined}
           qr={step>0 && design.qrSide==='back' ? memoryUrl : undefined} qrPalette={glaze.qr}/>
         {activeMemory && step>0 && design.qrSide==='label' && <figure className={styles.detachedQr}>
-          <QRCodeCanvas size={132} marginSize={4} value={activeMemory.url} title="Nhãn QR rời" /><figcaption>Nhãn QR rời</figcaption>
+          <QRCodeCanvas size={132} marginSize={4} value={activeMemory.url} title={t("Nhãn QR rời")} /><figcaption>{t("Nhãn QR rời")}</figcaption>
         </figure>}
-        {step===0 ? <WaxLayers layers={design.layers}/> : <button type="button" className="option" onClick={()=>setLid(!lid)}>{lid?'Mở nắp xem mặt sáp':'Đậy nắp'}</button>}
+        {step===0 ? <WaxLayers layers={design.layers}/> : <button type="button" className="option" onClick={()=>setLid(!lid)}>{lid?t("Mở nắp xem mặt sáp"):t("Đậy nắp")}</button>}
         {activeMemory && step>0 && <details className={styles.qrBox}>
-          <summary>Mở mã QR để quét</summary>
-          <QRCodeCanvas ref={qr} size={336} value={activeMemory.url} marginSize={4} title="Mã QR lời nhắn giọng nói"/>
+          <summary>{t("Mở mã QR để quét")}</summary>
+          <QRCodeCanvas ref={qr} size={336} value={activeMemory.url} marginSize={4} title={t("Mã QR lời nhắn giọng nói")}/>
           <div className={styles.qrLinks}>
-            <Link href={activeMemory.url} className="text-link" target="_blank" rel="noreferrer">Nghe lời nhắn QR</Link>
-            {qrImage?.url===activeMemory.url&&<a className="text-link" href={qrImage.data} download="mien-huong-loi-nhan.png">Tải mã QR</a>}
+            <Link href={activeMemory.url} className="text-link" target="_blank" rel="noreferrer">{t("Nghe lời nhắn QR")}</Link>
+            {qrImage?.url===activeMemory.url&&<a className="text-link" href={qrImage.data} download="mien-huong-loi-nhan.png">{t("Tải mã QR")}</a>}
           </div>
         </details>}
-        <p className={styles.help}>Mô hình minh họa. Màu sắc thực tế có thể khác trên màn hình.</p>
-        <div className="v2-preview-total"><strong>{name}</strong><span>180g · {packageLabel}</span><strong>{formatPrice(price*design.quantity)}</strong></div>
+        <p className={styles.help}>{t("Mô hình minh họa. Màu sắc thực tế có thể khác trên màn hình.")}</p>
+        <div className="v2-preview-total"><strong>{design.name || t(name)}</strong><span>180g · {packageLabel?.split(" – ").map(label => t(label)).join(" – ")}</span><strong>{formatPrice(price*design.quantity)}</strong></div>
         <div className="feedback-card-actions">
-          <button className="btn" type="button" disabled={!valid||busy||voiceBusy} onClick={()=>void finish('cart')}><ShoppingBag size={16}/>{edit?'Cập nhật giỏ':'Thêm vào giỏ'}</button>
-          {!edit && <button className="btn btn-outline" type="button" disabled={!valid||busy||voiceBusy} onClick={()=>void finish('checkout')}>Mua ngay</button>}
+          <button className="btn" type="button" disabled={!valid||busy||voiceBusy} onClick={()=>void finish('cart')}><ShoppingBag size={16}/>{edit?t("Cập nhật giỏ"):t("Thêm vào giỏ")}</button>
+          {!edit && <button className="btn btn-outline" type="button" disabled={!valid||busy||voiceBusy} onClick={()=>void finish('checkout')}>{t("Mua ngay")}</button>}
         </div>
       </aside>
       <section className={styles.panel} aria-labelledby="studio-step-heading">
-        <div className={styles.stepHeading}><p className="eyebrow-light">Bước {step+1} / 6</p><h2 id="studio-step-heading" ref={heading} tabIndex={-1}>{steps[step][0]}</h2><p>{steps[step][1]}</p></div>
+        <div className={styles.stepHeading}><p className="eyebrow-light">{t("Bước") + " "}{step+1} / 6</p><h2 id="studio-step-heading" ref={heading} tabIndex={-1}>{en?.steps[step][0] ?? steps[step][0]}</h2><p>{en?.steps[step][1] ?? steps[step][1]}</p></div>
         <fieldset className={styles.fields} disabled={busy || voiceBusy && step!==3}>
         {step===0 && <>
-          {!edit && <button type="button" className="text-link" onClick={()=>{setEntry('');setRecommend(false)}}>Đổi cách bắt đầu</button>}
-          {entry==='memory' && <label>Ký ức của bạn (tùy chọn)<textarea maxLength={1500} value={design.story} onChange={event=>update({story:event.target.value})} placeholder="Ví dụ: Chiều ở nhà bà, thơm mùi bồ kết và vỏ bưởi."/></label>}
-          {entry==='preference' && <div className="v2-quiz-fields"><label>Nhóm hương<select value={family} onChange={event=>setFamily(event.target.value)}><option value="">Tất cả</option>{scentFamilies.map(item=><option key={item}>{item}</option>)}</select></label><label>Cảm xúc<select value={mood} onChange={event=>setMood(event.target.value)}><option value="">Tất cả</option>{moods.map(item=><option key={item}>{item}</option>)}</select></label><label>Mùi muốn tránh<input maxLength={80} value={avoid} onChange={event=>setAvoid(event.target.value)}/></label></div>}
-          <label>Số lớp nến<select value={design.layers.length} onChange={event=>{
+          {!edit && <button type="button" className="text-link" onClick={()=>{setEntry('');setRecommend(false)}}>{t("Đổi cách bắt đầu")}</button>}
+          {entry==='memory' && <label>{t("Ký ức của bạn (tùy chọn)")}<textarea maxLength={1500} value={design.story} onChange={event=>update({story:event.target.value})} placeholder={t("Ví dụ: Chiều ở nhà bà, thơm mùi bồ kết và vỏ bưởi.")}/></label>}
+          {entry==='preference' && <div className="v2-quiz-fields"><label>{t("Nhóm hương")}<select value={family} onChange={event=>setFamily(event.target.value)}><option value="">{t("Tất cả")}</option>{scentFamilies.map(item=><option key={item} value={item}>{t(item)}</option>)}</select></label><label>{t("Cảm xúc")}<select value={mood} onChange={event=>setMood(event.target.value)}><option value="">{t("Tất cả")}</option>{moods.map(item=><option key={item} value={item}>{t(item)}</option>)}</select></label><label>{t("Mùi muốn tránh")}<input maxLength={80} value={avoid} onChange={event=>setAvoid(event.target.value)}/></label></div>}
+          <label>{t("Số lớp nến")}<select value={design.layers.length} onChange={event=>{
             const count=Number(event.target.value);
             update({ layers:Array.from({length:count},(_,index)=>design.layers[index] ?? whiteLayer('')) });
-          }}><option value={1}>1 lớp</option><option value={2}>2 lớp</option><option value={3}>3 lớp</option></select></label>
-          <button type="button" className="btn btn-outline" onClick={()=>{setRecommend(true);demoEvent('recommendation_view')}}>Gợi ý công thức</button>
-          {recommend && <div className="v2-recipe-list">{suggestions.length ? suggestions.map(recipe=><article className={styles.recommendation} key={recipe.id}><strong>{recipe.orderedScentIds.map(id=>getStudioScent(id)?.name).join(' → ')}</strong><p>{recipe.orderedScentIds.length===3?recipe.rationale:recipe.orderedScentIds.map(id=>getStudioScent(id)?.description).join(' ')}</p><button type="button" className="option" onClick={()=>selectRecipe(recipe.orderedScentIds)}>Dùng mùi này</button></article>) : <p>Chưa có công thức phù hợp. Hãy thử đổi nhóm hương hoặc mùi muốn tránh.</p>}</div>}
-          {validRecipe && <p className={styles.help}>Sự phối hợp hương {tested?'đã':'chưa'} được kiểm nghiệm bởi Miên Hương.</p>}
+          }}><option value={1}>{t("1 lớp")}</option><option value={2}>{t("2 lớp")}</option><option value={3}>{t("3 lớp")}</option></select></label>
+          <button type="button" className="btn btn-outline" onClick={()=>{setRecommend(true);demoEvent('recommendation_view')}}>{t("Gợi ý công thức")}</button>
+          {recommend && <div className="v2-recipe-list">{suggestions.length ? suggestions.map(recipe=><article className={styles.recommendation} key={recipe.id}><strong>{recipe.orderedScentIds.map(id=>getStudioScent(id)?.name).join(' → ')}</strong><p>{recipe.orderedScentIds.length===3?recipe.rationale:recipe.orderedScentIds.map(id=>getStudioScent(id)?.description).join(' ')}</p><button type="button" className="option" onClick={()=>selectRecipe(recipe.orderedScentIds)}>{t("Dùng mùi này")}</button></article>) : <p>{t("Chưa có công thức phù hợp. Hãy thử đổi nhóm hương hoặc mùi muốn tránh.")}</p>}</div>}
+          {validRecipe && <p className={styles.help}>{en ? (tested ? en.tested : en.untested) : (tested ? "Sự phối hợp hương đã được kiểm nghiệm bởi Miên Hương." : "Sự phối hợp hương chưa được kiểm nghiệm bởi Miên Hương.")}</p>}
           {design.layers.map((layer,index) => <section className="v2-layer" key={index}>
-            <h3>{design.layers.length>1 ? studioLayers[index] : 'Mùi và màu sáp'}</h3>
-            <label>Mùi<select value={layer.scentId} onChange={event=>editLayer(index,{scentId:event.target.value})}><option value="">Chọn mùi</option>{studioScents.map(item=><option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
-            <fieldset className="v2-swatches"><legend>Màu sáp · {getWaxColor(layer.waxColorId)?.name ?? 'Chọn màu'}</legend>{waxColors.map(color=><button type="button" key={color.id} aria-label={color.name+' cho '+(design.layers.length>1?studioLayers[index]:'nến')} title={color.name} aria-pressed={layer.waxColorId===color.id} onClick={()=>editLayer(index,{waxColorId:color.id})}><span style={{background:color.hex}}/>{color.name}</button>)}</fieldset>
+            <h3>{design.layers.length>1 ? t(studioLayers[index]) : t("Mùi và màu sáp")}</h3>
+            <label>{t("Mùi")}<select value={layer.scentId} onChange={event=>editLayer(index,{scentId:event.target.value})}><option value="">{t("Chọn mùi")}</option>{studioScents.map(item=><option value={item.id} key={item.id}>{t(item.name)}</option>)}</select></label>
+            <fieldset className="v2-swatches"><legend>{t("Màu sáp ·") + " "}{t(getWaxColor(layer.waxColorId)?.name ?? "Chọn màu")}</legend>{waxColors.map(color=><button type="button" key={color.id} aria-label={color.name+' cho '+(design.layers.length>1?studioLayers[index]:'nến')} title={t(color.name)} aria-pressed={layer.waxColorId===color.id} onClick={()=>editLayer(index,{waxColorId:color.id})}><span style={{background:color.hex}}/>{t(color.name)}</button>)}</fieldset>
             {design.layers.length>1 && <div className={styles.controlRow}><button type="button" className="option" aria-label={'Đưa '+studioLayers[index]+' lên'} disabled={!index} onClick={()=>moveLayer(index,index-1)}><ArrowUp size={16}/></button><button type="button" className="option" aria-label={'Đưa '+studioLayers[index]+' xuống'} disabled={index===design.layers.length-1} onClick={()=>moveLayer(index,index+1)}><ArrowDown size={16}/></button></div>}
           </section>)}
-          <Link className="text-link" onClick={saveDraft} href={'/cham-huong'+(samples.length?'?scents='+encodeURIComponent(samples.join(',')):'')}>Thử các mùi này trước</Link>
+          <Link className="text-link" onClick={saveDraft} href={'/cham-huong'+(samples.length?'?scents='+encodeURIComponent(samples.join(',')):'')}>{t("Thử các mùi này trước")}</Link>
         </>}
-        {step===1 && <div className="v2-swatches" role="group" aria-label="Màu men">{studioGlazes.map(item=><button type="button" key={item.id} aria-pressed={item.id===design.glaze} onClick={()=>update({glaze:item.id})}><span style={{background:item.color}}/>{item.name}</button>)}</div>}
+        {step===1 && <div className="v2-swatches" role="group" aria-label={t("Màu men")}>{studioGlazes.map(item=><button type="button" key={item.id} aria-pressed={item.id===design.glaze} onClick={()=>update({glaze:item.id})}><span style={{background:item.color}}/>{t(item.name)}</button>)}</div>}
         {step===2 && <>
-          <div className={styles.stickerGrid} role="group" aria-label="Họa tiết hũ gốm">
+          <div className={styles.stickerGrid} role="group" aria-label={t("Họa tiết hũ gốm")}>
             {studioPatterns.map(item=><button type="button" key={item.id} aria-pressed={item.id===design.pattern}
               onClick={()=>update({pattern:item.id===design.pattern?'plain':item.id,placement:defaultStickerPlacement})}>
               <Image src={item.image} alt="" width={110} height={110} sizes="(max-width: 700px) 26vw, 110px"/>
-              <span>{item.name}</span>
+              <span>{t(item.name)}</span>
             </button>)}
           </div>
           <div className={styles.controlRow}>
-            <p className={styles.help} aria-live="polite">{design.pattern==='plain'?'Men trơn':`Đã chọn: ${pattern?.name}`}</p>
-            {design.pattern!=='plain' && <button className="text-link" type="button" onClick={()=>update({pattern:'plain'})}>Bỏ họa tiết</button>}
+            <p className={styles.help} aria-live="polite">{design.pattern==='plain'?t("Men trơn"):`Đã chọn: ${pattern?.name}`}</p>
+            {design.pattern!=='plain' && <button className="text-link" type="button" onClick={()=>update({pattern:'plain'})}>{t("Bỏ họa tiết")}</button>}
           </div>
         </>}
         {step===3 && <>
-          <label>Tên nến (tùy chọn)<input maxLength={30} value={design.name} onChange={event=>update({name:event.target.value})}/></label>
-          <label>Lời nhắn trên thiệp (tối đa 200 ký tự)<textarea maxLength={200} value={design.message} onChange={event=>update({message:event.target.value})}/></label>
-          {!showVoice && <button className="option" type="button" onClick={()=>setShowVoice(true)}>Ghi âm lời nhắn (tùy chọn)</button>}
-          {showVoice && <><p className={styles.help}>Ai có mã QR hoặc đường dẫn đều có thể nghe bản ghi.</p>
+          <label>{t("Tên nến (tùy chọn)")}<input maxLength={30} value={design.name} onChange={event=>update({name:event.target.value})}/></label>
+          <label>{t("Lời nhắn trên thiệp (tối đa 200 ký tự)")}<textarea maxLength={200} value={design.message} onChange={event=>update({message:event.target.value})}/></label>
+          {!showVoice && <button className="option" type="button" onClick={()=>setShowVoice(true)}>{t("Ghi âm lời nhắn (tùy chọn)")}</button>}
+          {showVoice && <><p className={styles.help}>{t("Ai có mã QR hoặc đường dẫn đều có thể nghe bản ghi.")}</p>
             <VoiceGreeting voiceId={design.voiceId} onChange={id=>update({voiceId:id})} onBusy={setVoiceBusy}/>
-            {voiceId && <><label>Vị trí mã QR<select value={design.qrSide} onChange={event=>update({qrSide:event.target.value==='label'?'label':'back'})}><option value="back">Mặt sau hũ</option><option value="label">Nhãn QR rời</option></select></label>
-            {activeMemory ? <Link href={activeMemory.url} className="text-link" target="_blank" rel="noreferrer">Nghe thử từ mã QR</Link> : qrError
-              ? <div><p className={styles.error} role="alert">{qrError}</p><button type="button" className="option" onClick={()=>{setQrFailure(undefined);setQrRetry(attempt=>attempt+1)}}>Thử tải mã QR lại</button></div>
-              : <p className={styles.help} role="status">Đang chuẩn bị mã QR…</p>}</>}
+            {voiceId && <><label>{t("Vị trí mã QR")}<select value={design.qrSide} onChange={event=>update({qrSide:event.target.value==='label'?'label':'back'})}><option value="back">{t("Mặt sau hũ")}</option><option value="label">{t("Nhãn QR rời")}</option></select></label>
+            {activeMemory ? <Link href={activeMemory.url} className="text-link" target="_blank" rel="noreferrer">{t("Nghe thử từ mã QR")}</Link> : qrError
+              ? <div><p className={styles.error} role="alert">{t(qrError)}</p><button type="button" className="option" onClick={()=>{setQrFailure(undefined);setQrRetry(attempt=>attempt+1)}}>{t("Thử tải mã QR lại")}</button></div>
+              : <p className={styles.help} role="status">{t("Đang chuẩn bị mã QR…")}</p>}</>}
           </>}
         </>}
         {step===4 && <div className={styles.packageGroups}>
           {studioPackagingOptions.map(item=><fieldset key={item.id} className={styles.packageGrid}>
-            <legend>{item.name} · {item.price?'+'+formatPrice(item.price):formatPrice(0)}</legend>
+            <legend>{t(item.name)} · {item.price?'+'+formatPrice(item.price):formatPrice(0)}</legend>
             {item.variants.map((variant,index)=><label key={variant.id} className={styles.packageChoice}>
               <Image src={`/mien-huong/packaging/${variant.id}.webp`} alt="" width={320} height={240} sizes="(max-width: 700px) 40vw, 240px"/>
               <span><input type="radio" name="studio-package" checked={item.id===design.packaging && (packageVariant?.id===variant.id || !packageVariant && index===0)}
                 onChange={()=>update({packaging:item.id,packagingVariant:variant.id})}/>
-                <strong>{variant.name}</strong>
+                <strong>{t(variant.name)}</strong>
               </span>
             </label>)}
           </fieldset>)}
         </div>}
         {step===5 && <>
-          <div className="v2-review"><div><strong>Hương và màu sáp</strong><WaxLayers layers={design.layers}/><button className="text-link" onClick={()=>go(0)}>Chỉnh sửa hương</button></div>
-          <div><strong>Hũ gốm · 180g</strong><p>{glaze.name} · {pattern?.name ?? 'Men trơn'}</p><div className={styles.controlRow}><button className="text-link" onClick={()=>go(1)}>Sửa men</button><button className="text-link" onClick={()=>go(2)}>Sửa họa tiết</button></div></div>
-          <div><strong>{name}</strong><p>{design.message || 'Không thêm lời nhắn'}</p><button className="text-link" onClick={()=>go(3)}>Sửa thông điệp</button></div>
-          <div><strong>{packageLabel ?? 'Chưa chọn hộp'}</strong><p>Giá nến {formatPrice(studioBasePrice)} · Phụ phí {formatPrice(packaging?.price ?? 0)}</p><button className="text-link" onClick={()=>go(4)}>Sửa hộp</button></div></div>
-          <label>Số lượng<input type="number" min={1} max={99} value={design.quantity} onChange={event=>update({quantity:Math.min(99,Math.max(1,Math.trunc(Number(event.target.value))||1))})}/></label>
-          {!valid && <p className={styles.error}>Hãy chỉnh lại hương, màu hoặc họa tiết trước khi thêm vào giỏ.</p>}
+          <div className="v2-review"><div><strong>{t("Hương và màu sáp")}</strong><WaxLayers layers={design.layers}/><button className="text-link" onClick={()=>go(0)}>{t("Chỉnh sửa hương")}</button></div>
+          <div><strong>{t("Hũ gốm · 180g")}</strong><p>{t(glaze.name)} · {patternLabel(pattern?.name ?? "Men trơn")}</p><div className={styles.controlRow}><button className="text-link" onClick={()=>go(1)}>{t("Sửa men")}</button><button className="text-link" onClick={()=>go(2)}>{t("Sửa họa tiết")}</button></div></div>
+          <div><strong>{name}</strong><p>{design.message || t("Không thêm lời nhắn")}</p><button className="text-link" onClick={()=>go(3)}>{t("Sửa thông điệp")}</button></div>
+          <div><strong>{packageLabel?.split(" – ").map(label => t(label)).join(" – ") ?? t("Chưa chọn hộp")}</strong><p>{t("Giá nến") + " "}{formatPrice(studioBasePrice)}{" " + t("· Phụ phí") + " "}{formatPrice(packaging?.price ?? 0)}</p><button className="text-link" onClick={()=>go(4)}>{t("Sửa hộp")}</button></div></div>
+          <label>{t("Số lượng")}<input type="number" min={1} max={99} value={design.quantity} onChange={event=>update({quantity:Math.min(99,Math.max(1,Math.trunc(Number(event.target.value))||1))})}/></label>
+          {!valid && <p className={styles.error}>{t("Hãy chỉnh lại hương, màu hoặc họa tiết trước khi thêm vào giỏ.")}</p>}
         </>}
         </fieldset>
-        {error&&<p className={styles.error} role="alert">{error}</p>}{status&&<p className={styles.status} role="status">{status}</p>}
+        {error&&<p className={styles.error} role="alert">{t(error)}</p>}{status&&<p className={styles.status} role="status">{t(status)}</p>}
         <div className={styles.actions+' v2-studio-actions'}>
-          <button className="option" type="button" disabled={step===0||busy||voiceBusy} onClick={()=>go(step-1)}>Quay lại</button>
-          {step<5 ? <button className="btn" type="button" disabled={busy||voiceBusy} onClick={()=>go(step+1)}>Tiếp tục</button> : <button type="button" className="btn" disabled={!valid||busy||voiceBusy} onClick={()=>void finish('cart')}><ShoppingBag size={16}/>{busy?'Đang lưu…':edit?'Cập nhật giỏ':'Thêm vào giỏ'} · {formatPrice(price*design.quantity)}</button>}
+          <button className="option" type="button" disabled={step===0||busy||voiceBusy} onClick={()=>go(step-1)}>{t("Quay lại")}</button>
+          {step<5 ? <button className="btn" type="button" disabled={busy||voiceBusy} onClick={()=>go(step+1)}>{t("Tiếp tục")}</button> : <button type="button" className="btn" disabled={!valid||busy||voiceBusy} onClick={()=>void finish('cart')}><ShoppingBag size={16}/>{busy?t("Đang lưu…"):edit?t("Cập nhật giỏ"):t("Thêm vào giỏ")} · {formatPrice(price*design.quantity)}</button>}
         </div>
         <div className={styles.draft}>
-          <button className="option" type="button" disabled={busy||voiceBusy} onClick={saveDraft}>Lưu bản nháp</button>
-          {!edit && <><button className="text-link" type="button" disabled={busy||voiceBusy} onClick={restore}>Tiếp tục bản nháp</button><button className="text-link" type="button" disabled={busy||voiceBusy} onClick={()=>setConfirmReset(true)}>Tạo mới</button></>}
-          {confirmReset && <div role="group" aria-label="Xác nhận tạo mới"><p>Tạo mới sẽ bỏ các thay đổi chưa lưu trên màn hình này.</p><button className="option" onClick={()=>{setDesign(initialDesign(''));setConfirmReset(false);setEntry('');setShowVoice(false);setMemory(undefined);setRecommend(false);go(0)}}>Tạo thiết kế mới</button><button className="option" onClick={()=>setConfirmReset(false)}>Giữ thiết kế</button></div>}
+          <button className="option" type="button" disabled={busy||voiceBusy} onClick={saveDraft}>{t("Lưu bản nháp")}</button>
+          {!edit && <><button className="text-link" type="button" disabled={busy||voiceBusy} onClick={restore}>{t("Tiếp tục bản nháp")}</button><button className="text-link" type="button" disabled={busy||voiceBusy} onClick={()=>setConfirmReset(true)}>{t("Tạo mới")}</button></>}
+          {confirmReset && <div role="group" aria-label={t("Xác nhận tạo mới")}><p>{t("Tạo mới sẽ bỏ các thay đổi chưa lưu trên màn hình này.")}</p><button className="option" onClick={()=>{setDesign(initialDesign(''));setConfirmReset(false);setEntry('');setShowVoice(false);setMemory(undefined);setRecommend(false);go(0)}}>{t("Tạo thiết kế mới")}</button><button className="option" onClick={()=>setConfirmReset(false)}>{t("Giữ thiết kế")}</button></div>}
         </div>
       </section>
     </div>

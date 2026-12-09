@@ -1,12 +1,14 @@
 'use client';
 
-import Link from 'next/link';
+import { useLocale, useText } from '@/components/locale-provider';
+import { LocaleLink as Link } from '@/components/locale-provider';
 import { useState, useRef, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
+import { useLocaleRouter as useRouter } from '@/components/locale-provider';
 import { QRCodeSVG } from 'qrcode.react';
 import { StoreImage } from '@/components/store-image';
 import { getCart, saveCart } from '@/lib/cart';
 import { useCart } from '@/lib/use-cart';
+import { orderDisplay } from '@/lib/order-display';
 import { formatPrice } from '@/lib/data';
 import { getShipping, shippingOptions } from '@/lib/pricing';
 import type { CheckoutQuote } from '@/lib/demo-checkout';
@@ -25,14 +27,17 @@ function restoreFields(date: string): typeof fields {
 }
 
 export function CheckoutForm({ date }: { date: string }) {
+  const t = useText();
   const items = useCart();
-  if (!items) return <p role="status">Đang mở đơn hàng…</p>;
-  if (!items.length) return <div className="commerce-panel"><h2>Giỏ hàng đang trống</h2><Link className="btn" href="/collections">Chọn nến</Link></div>;
-  if (items.some(item => !item.selection)) return <p>Hãy cập nhật sản phẩm cũ ở <Link className="text-link" href="/cart">giỏ hàng</Link> trước khi đặt.</p>;
+  if (!items) return <p role="status">{t("Đang mở đơn hàng…")}</p>;
+  if (!items.length) return <div className="commerce-panel"><h2>{t("Giỏ hàng đang trống")}</h2><Link className="btn" href="/collections">{t("Chọn nến")}</Link></div>;
+  if (items.some(item => !item.selection)) return <p>{t("Hãy cập nhật sản phẩm cũ ở") + " "}<Link className="text-link" href="/cart">{t("giỏ hàng")}</Link>{" " + t("trước khi đặt.")}</p>;
   return <CheckoutFields date={date} items={items} />;
 }
 
 function CheckoutFields({ date, items }: { date: string; items: NonNullable<ReturnType<typeof useCart>> }) {
+  const t = useText();
+  const display = orderDisplay(useLocale());
   const [values, setValues] = useState(() => restoreFields(date));
   const [quote, setQuote] = useState<CheckoutQuote & { orderCode: string }>();
   const [phase, setPhase] = useState<'details' | 'payment'>('details');
@@ -140,60 +145,60 @@ function CheckoutFields({ date, items }: { date: string; items: NonNullable<Retu
     }
   }
 
-  const fieldError = (name: string) => error?.field === name ? <small className="v2-field-error" role="alert">{error.text}</small> : null;
+  const fieldError = (name: string) => error?.field === name ? <small className="v2-field-error" role="alert">{t(error.text)}</small> : null;
   return <>
-  <ol className="checkout-progress" aria-label="Các bước đặt hàng">
-    <li aria-current={phase === 'details' ? 'step' : undefined}>1. Thông tin</li>
-    <li aria-current={phase === 'payment' ? 'step' : undefined}>2. Thanh toán</li>
+  <ol className="checkout-progress" aria-label={t("Các bước đặt hàng")}>
+    <li aria-current={phase === 'details' ? 'step' : undefined}>{t("1. Thông tin")}</li>
+    <li aria-current={phase === 'payment' ? 'step' : undefined}>{t("2. Thanh toán")}</li>
   </ol>
   <div className="checkout-grid">
     <div>
       {phase === 'details' && <form ref={formRef} className="form-stack commerce-panel" onSubmit={review}>
-        <h2 ref={headingRef} tabIndex={-1}>Thông tin nhận hàng</h2>
+        <h2 ref={headingRef} tabIndex={-1}>{t("Thông tin nhận hàng")}</h2>
         <fieldset className="form-stack checkout-fields" disabled={busy}>
-        <label>Họ và tên<input name="name" required minLength={2} maxLength={120} autoComplete="name" value={values.name} onChange={event=>update('name',event.target.value)}/>{fieldError('name')}</label>
+        <label>{t("Họ và tên")}<input name="name" required minLength={2} maxLength={120} autoComplete="name" value={values.name} onChange={event=>update('name',event.target.value)}/>{fieldError('name')}</label>
         <label>Email<input name="email" required type="email" maxLength={254} autoComplete="email" value={values.email} onChange={event=>update('email',event.target.value)}/>{fieldError('email')}</label>
-        <label>Số điện thoại<input name="phone" type="tel" required minLength={8} maxLength={40} autoComplete="tel" value={values.phone} onChange={event=>update('phone',event.target.value)}/>{fieldError('phone')}</label>
-        <label>Địa chỉ nhận hàng<textarea name="address" required minLength={8} maxLength={500} autoComplete="street-address" value={values.address} onChange={event=>update('address',event.target.value)}/>{fieldError('address')}</label>
-        <label>Phương thức giao<select name="shipping" value={values.shipping} onChange={event=>update('shipping',event.target.value)}>{shippingOptions.map(item=><option value={item.id} key={item.id}>{item.name} · {formatPrice(item.fee)}</option>)}</select>{fieldError('shipping')}</label>
-        <label>Ngày muốn nhận<input name="deliveryDate" required type="date" min={date} value={values.deliveryDate} onChange={event=>update('deliveryDate',event.target.value)}/>{fieldError('deliveryDate')}</label>
-        <label>Ghi chú cho đơn<textarea name="note" maxLength={300} value={values.note} onChange={event=>update('note',event.target.value)}/></label>
-        <label>Mã ưu đãi<input name="voucher" placeholder="Nhập mã từ bộ thử (nếu có)" maxLength={30} autoCapitalize="characters" value={values.voucher} onChange={event=>update('voucher',event.target.value)}/>{fieldError('voucher')}</label>
-        <button className="btn" disabled={busy}>{busy ? 'Đang kiểm tra…' : 'Tiếp tục thanh toán'}</button>
+        <label>{t("Số điện thoại")}<input name="phone" type="tel" required minLength={8} maxLength={40} autoComplete="tel" value={values.phone} onChange={event=>update('phone',event.target.value)}/>{fieldError('phone')}</label>
+        <label>{t("Địa chỉ nhận hàng")}<textarea name="address" required minLength={8} maxLength={500} autoComplete="street-address" value={values.address} onChange={event=>update('address',event.target.value)}/>{fieldError('address')}</label>
+        <label>{t("Phương thức giao")}<select name="shipping" value={values.shipping} onChange={event=>update('shipping',event.target.value)}>{shippingOptions.map(item=><option value={item.id} key={item.id}>{t(item.name)} · {formatPrice(item.fee)}</option>)}</select>{fieldError('shipping')}</label>
+        <label>{t("Ngày muốn nhận")}<input name="deliveryDate" required type="date" min={date} value={values.deliveryDate} onChange={event=>update('deliveryDate',event.target.value)}/>{fieldError('deliveryDate')}</label>
+        <label>{t("Ghi chú cho đơn")}<textarea name="note" maxLength={300} value={values.note} onChange={event=>update('note',event.target.value)}/></label>
+        <label>{t("Mã ưu đãi")}<input name="voucher" placeholder={t("Nhập mã từ bộ thử (nếu có)")} maxLength={30} autoCapitalize="characters" value={values.voucher} onChange={event=>update('voucher',event.target.value)}/>{fieldError('voucher')}</label>
+        <button className="btn" disabled={busy}>{busy ? t("Đang kiểm tra…") : t("Tiếp tục thanh toán")}</button>
         </fieldset>
       </form>}
       {phase === 'payment' && quote && <section className="form-stack commerce-panel checkout-qr-panel">
-        <h2 ref={headingRef} tabIndex={-1}>Thanh toán chuyển khoản ngân hàng</h2>
-        <p>Quét mã QR bằng camera điện thoại để xem mã đơn và số tiền.</p>
+        <h2 ref={headingRef} tabIndex={-1}>{t("Thanh toán chuyển khoản ngân hàng")}</h2>
+        <p>{t("Quét mã QR bằng camera điện thoại để xem mã đơn và số tiền.")}</p>
         <div className="checkout-qr">
-          <QRCodeSVG value={`Miên Hương\nMã đơn: ${quote.orderCode}\nSố tiền: ${quote.totalAmount} VND`} size={224} marginSize={4} title="Mã QR thông tin đơn hàng" />
-          <span>Tổng thanh toán</span><strong>{formatPrice(quote.totalAmount)}</strong>
+          <QRCodeSVG value={`Miên Hương\nMã đơn: ${quote.orderCode}\nSố tiền: ${quote.totalAmount} VND`} size={224} marginSize={4} title={t("Mã QR thông tin đơn hàng")} />
+          <span>{t("Tổng thanh toán")}</span><strong>{formatPrice(quote.totalAmount)}</strong>
         </div>
         <div className="checkout-reference">
-          <strong>Nội dung chuyển khoản</strong>
+          <strong>{t("Nội dung chuyển khoản")}</strong>
           <code>{quote.orderCode}</code>
-          <button type="button" className="option" onClick={() => void copyReference(quote.orderCode)}>Sao chép</button>
-          {copyMessage && <small role="status">{copyMessage}</small>}
+          <button type="button" className="option" onClick={() => void copyReference(quote.orderCode)}>{t("Sao chép")}</button>
+          {copyMessage && <small role="status">{t(copyMessage)}</small>}
         </div>
         <div className="commerce-actions">
-          <button className="btn" type="button" disabled={busy} onClick={() => void checkout('place')}>{busy ? 'Đang ghi nhận…' : 'Xác nhận đơn hàng'}</button>
-          <button className="text-link" type="button" disabled={busy} onClick={() => { setError(undefined); changePhase('details'); }}>Sửa thông tin</button>
+          <button className="btn" type="button" disabled={busy} onClick={() => void checkout('place')}>{busy ? t("Đang ghi nhận…") : t("Xác nhận đơn hàng", "Confirm order")}</button>
+          <button className="text-link" type="button" disabled={busy} onClick={() => { setError(undefined); changePhase('details'); }}>{t("Sửa thông tin")}</button>
         </div>
       </section>}
-      {error&&!error.field&&<p className="notice" role="alert">{error.text}</p>}
+      {error&&!error.field&&<p className="notice" role="alert">{t(error.text)}</p>}
     </div>
-    <aside className="commerce-panel" aria-label="Giá trị đơn hàng">
-      <h2>Tóm tắt đơn hàng</h2>
+    <aside className="commerce-panel" aria-label={t("Giá trị đơn hàng")}>
+      <h2>{t("Tóm tắt đơn hàng")}</h2>
       <ul className="checkout-lines">{items.map(item=><li key={item.id}>
         <StoreImage src={item.image} alt="" width={60} height={60} unoptimized />
-        <div><strong>{item.name}</strong><span>Số lượng {item.quantity}</span></div>
+        <div><strong>{display.name(item.name)}</strong><span>{t("Số lượng") + " "}{item.quantity}</span></div>
         <strong>{formatPrice(item.price*item.quantity)}</strong>
       </li>)}</ul>
-      <div className="summary-line"><span>Tạm tính</span><span>{formatPrice(subtotal)}</span></div>
-      <div className="summary-line"><span>Phí vận chuyển</span><span>{formatPrice(shipping.fee)}</span></div>
-      {!!quote?.discount && <div className="summary-line"><span>Ưu đãi Chạm Hương</span><span>−{formatPrice(quote.discount)}</span></div>}
-      <div className="summary-line summary-total"><span>Tổng thanh toán</span><strong>{formatPrice(quote?.totalAmount ?? subtotal + shipping.fee)}</strong></div>
-      <Link className="text-link" href="/cart">Sửa giỏ hàng</Link>
+      <div className="summary-line"><span>{t("Tạm tính")}</span><span>{formatPrice(subtotal)}</span></div>
+      <div className="summary-line"><span>{t("Phí vận chuyển")}</span><span>{formatPrice(shipping.fee)}</span></div>
+      {!!quote?.discount && <div className="summary-line"><span>{t("Ưu đãi Chạm Hương")}</span><span>−{formatPrice(quote.discount)}</span></div>}
+      <div className="summary-line summary-total"><span>{t("Tổng thanh toán")}</span><strong>{formatPrice(quote?.totalAmount ?? subtotal + shipping.fee)}</strong></div>
+      <Link className="text-link" href="/cart">{t("Sửa giỏ hàng")}</Link>
     </aside>
   </div></>;
 }

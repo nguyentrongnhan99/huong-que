@@ -1,8 +1,12 @@
+'use client';
+
+import { useText } from '@/components/locale-provider';
 import type { CartItem } from '@/lib/cart';
 import { getPackaging } from '@/lib/packaging';
 import { getStudioPackageVariant, getStudioPattern, getStudioScent, getWaxColor, studioGlazes, studioLayers, studioShapes } from '@/lib/studio';
 
 export function ProductionSheet({ orderCode, items }: { orderCode: string; items: unknown }) {
+  const t = useText();
   let lines: unknown = items;
   if (typeof items==='string') {
     try { lines=JSON.parse(items); }
@@ -34,8 +38,8 @@ export function ProductionSheet({ orderCode, items }: { orderCode: string; items
   if (!designs.length) return null;
   const text=['MIÊN HƯƠNG · PHIẾU THIẾT KẾ',orderCode,...designs.map(({card})=>card.join('\n'))].join('\n\n');
   return <details className="feedback-production">
-    <summary>Phiếu thiết kế</summary>
+    <summary>{t("Phiếu thiết kế")}</summary>
     {designs.map(({index,card})=><ul key={index}>{card.map(line=><li key={line}>{line}</li>)}</ul>)}
-    <a className="text-link" download={orderCode+'-thiet-ke.txt'} href={'data:text/plain;charset=utf-8,'+encodeURIComponent(text)}>Tải phiếu cho xưởng</a>
+    <a className="text-link" download={orderCode+'-thiet-ke.txt'} href={'data:text/plain;charset=utf-8,'+encodeURIComponent(text)}>{t("Tải phiếu cho xưởng")}</a>
   </details>;
 }

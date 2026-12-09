@@ -1,1 +1,1 @@
-export { default, metadata } from '../collections/page';
+export { default, generateMetadata } from '../collections/page';
