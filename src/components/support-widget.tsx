@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { LocaleLink as Link, useLocale, useText } from '@/components/locale-provider';
+import type { SupportSource } from '@/lib/support-knowledge';
 import { Mail, MessageCircle, X } from 'lucide-react';
 
-type Reply = { answer: string; href: string; title: string };
-type Turn = { question: string; reply?: Reply | null; failed?: boolean };
+type Reply = SupportSource & { answer: string; sources?: SupportSource[] };
+type Turn = { question: string; reply?: Reply | null; failed?: boolean; limited?: boolean };
 
 const prompts = [
   ['Mua bộ thử Chạm Hương', 'Explore the discovery set'],
@@ -39,14 +40,19 @@ export function SupportWidget() {
     if (!value || pending) return;
     setQuestion('');
     setPending(true);
+    const history = turns.filter(turn => turn.reply).slice(-3).flatMap(turn => [
+      { role: 'user', content: turn.question },
+      { role: 'assistant', content: turn.reply?.answer },
+    ]);
     setTurns(current => [...current.slice(-9), { question: value }]);
-    const complete = (answer: Pick<Turn, 'reply' | 'failed'>) => setTurns(current =>
+    const complete = (answer: Pick<Turn, 'reply' | 'failed' | 'limited'>) => setTurns(current =>
       [...current.slice(0, -1), { question: value, ...answer }]);
     try {
       const response = await fetch('/api/support/chat', { method: 'POST',
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: value, locale }) });
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: value, locale, history }) });
       if (!response.ok) throw new Error('chat request failed');
-      complete({ reply: (await response.json()).reply });
+      const result = await response.json();
+      complete({ reply: result.reply, limited: result.mode === 'knowledge' });
     } catch { complete({ failed: true }); }
     finally { setPending(false); }
   }
@@ -70,17 +76,21 @@ export function SupportWidget() {
             {turn.failed ? <p>{t('Chưa kết nối được. Bạn có thể thử lại hoặc liên hệ Miên Hương.', 'Could not connect. Try again or contact Miên Hương.')}</p>
               : turn.reply === undefined ? <p>{t('Đang tìm câu trả lời…', 'Looking for an answer…')}</p>
               : <>
-                <p>{turn.reply?.answer ?? t('Miên Hương chưa hỗ trợ câu hỏi này. Bạn có thể xem FAQ hoặc liên hệ để được giải đáp.',
-                  'Miên Hương doesn’t have an answer to this question. Check the FAQ or contact us for help.')}</p>
-                <Link className="text-link" href={turn.reply?.href ?? '/support'} onClick={() => setOpen(false)}>
-                  {turn.reply ? t('Nguồn', 'Source') + ' · ' + turn.reply.title : t('Trang hỗ trợ', 'Support')}
-                </Link>
+                <p>{turn.reply?.answer ?? (turn.limited
+                  ? t('Chatbot đang tạm gián đoạn. Bạn có thể thử lại hoặc xem trang hỗ trợ.', 'Chat is temporarily unavailable. Try again or visit Support.')
+                  : t('Miên Hương chưa hỗ trợ câu hỏi này. Bạn có thể xem FAQ hoặc liên hệ để được giải đáp.',
+                    'Miên Hương doesn’t have an answer to this question. Check the FAQ or contact us for help.'))}</p>
+                {turn.reply ? (turn.reply.sources ?? [turn.reply]).map(source => (
+                  <Link className="text-link support-chat-source" key={source.href} href={source.href} onClick={() => setOpen(false)}>
+                    {t('Nguồn', 'Source')} · {source.title}
+                  </Link>
+                )) : <Link className="text-link" href="/support" onClick={() => setOpen(false)}>{t('Trang hỗ trợ', 'Support')}</Link>}
               </>}
           </div>
         </div>)}
       </div>
       <form onSubmit={event => { event.preventDefault(); void ask(question); }}>
-        <label>{t('Câu hỏi', 'Question')}<input ref={input} value={question} onChange={event => setQuestion(event.target.value)} maxLength={240} required /></label>
+        <label>{t('Câu hỏi', 'Question')}<input ref={input} value={question} onChange={event => setQuestion(event.target.value)} maxLength={600} required /></label>
         <button className="btn" type="submit" disabled={pending}>{t('Gửi', 'Send')}</button>
       </form>
     </section>}

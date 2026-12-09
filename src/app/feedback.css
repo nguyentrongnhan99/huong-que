@@ -72,3 +72,5 @@
 .support-chat-history:empty { display: none; }
 .support-chat-question { margin: 0.55rem 0; padding: 0.5rem 0.7rem; border-radius: 0.65rem; background: var(--paper, #f3eee4); overflow-wrap: anywhere; }
 .support-chat-answer { padding: 0 0.4rem 0.6rem; overflow-wrap: anywhere; }
+.support-chat-answer p { white-space: pre-line; }
+.support-chat-source { display: block; margin-top: .3rem; }
